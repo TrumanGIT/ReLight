@@ -1201,9 +1201,10 @@ void LightManager::ComputeClosestLights(RE::BSLight* outLights[7], RE::BSLightin
 
 					distXY2 *= 0.1f;
 				}
+				auto lightType = static_cast<int>(light->light->fadeAmount);
 
 				if (triRadius < globals::mediumSurfaceSize) {
-					switch (light->unk060)
+					switch (lightType)
 					{
 					case 1:
 

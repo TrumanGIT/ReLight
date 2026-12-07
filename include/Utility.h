@@ -376,6 +376,8 @@ inline void UpdateRegionEmittance(RE::NiColor& a_color, RE::TESRegion* a_region)
 
 inline void SetBaseGameBrightness(float a_brightness)
 {
+	if (a_brightness == 1.0f) return; 
+	
 	const auto command = std::format("sg {:.2f}", a_brightness);
 	RE::Console::ExecuteCommand(command.c_str());
 }
