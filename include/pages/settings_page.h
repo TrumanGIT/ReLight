@@ -32,15 +32,16 @@ inline void debugLogAllLights() {
 
 		logger::debug(
 			"[Light] '{}'\n"
-			"  brightness        {}\n"
-			"  startingBrightness{}\n"
-			"  radius            {}\n"
-			"  flickerIntensity  {}\n"
-			"  flickerRate       {}\n"
+			"  brightness            {}\n"
+			"  startingBrightness   {}\n"
+			"  radius                {}\n"
+			"  flickerIntensity      {}\n"
+			"  flickerRate           {}\n"
 			"  flickerMovement       {}\n"
-			"  worldPos          {}\n"
-			"  unk060            {}\n"
-			"  configID          {}",
+			"  worldPos              {}\n"
+			"  unk060                {}\n"
+			"  configID              {}\n"
+			"  connectedBSPortals    {}",
 			lightName,
 			lightRt.fade,
 			cfg.startingFade,
@@ -50,7 +51,8 @@ inline void debugLogAllLights() {
 			cfg.flickerAmplitude,
 			light->light->world.translate,
 			light->unk060,
-			cfg.configID
+			cfg.configID,
+			light->portals.size()
 		);
 		float r = lightRt.diffuse.red;
 		float g = lightRt.diffuse.green;

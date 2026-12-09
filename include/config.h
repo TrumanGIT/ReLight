@@ -64,7 +64,8 @@ enum class RELIGHT_FLAGS : uint32_t
 enum class TES_LIGHT_FLAGS_EXT
 {
     kInverseSquare = 1 << 14,
-    kLinear = 1 << 15
+    kLinear = 1 << 15,
+    kBleedFix = 1 << 18
 };
 
 inline const std::unordered_map<RELIGHT_FLAGS, std::string> LightFlagNames{
@@ -80,10 +81,11 @@ inline const std::unordered_map<RELIGHT_FLAGS, std::string> LightFlagNames{
     { RELIGHT_FLAGS::kOutdoor, "Outdoor" },
     { RELIGHT_FLAGS::kPulse, "Pulse" },
     { RELIGHT_FLAGS::kInverseSquare, "InverseSquare" },
-    { RELIGHT_FLAGS::kLinear, "Linear" }
+    { RELIGHT_FLAGS::kLinear, "Linear" },
+    { RELIGHT_FLAGS::kLinear, "BleedFix" }
 };
 
-inline constexpr std::array<std::pair<std::uint32_t, std::string_view>, 16> flagNames{ {
+inline constexpr std::array<std::pair<std::uint32_t, std::string_view>, 17> flagNames{ {
     { static_cast<std::uint32_t>(RE::TES_LIGHT_FLAGS::kDynamic),        "Dynamic" },
     { static_cast<std::uint32_t>(RE::TES_LIGHT_FLAGS::kCanCarry),       "CanCarry" },
     { static_cast<std::uint32_t>(RE::TES_LIGHT_FLAGS::kNegative),       "Negative" },
@@ -99,7 +101,8 @@ inline constexpr std::array<std::pair<std::uint32_t, std::string_view>, 16> flag
     { static_cast<std::uint32_t>(RE::TES_LIGHT_FLAGS::kOmniShadow),     "OmniShadow" },
     { static_cast<std::uint32_t>(RE::TES_LIGHT_FLAGS::kPortalStrict),   "PortalStrict" },
     { static_cast<std::uint32_t>(TES_LIGHT_FLAGS_EXT::kInverseSquare),  "InverseSquare" },
-    { static_cast<std::uint32_t>(TES_LIGHT_FLAGS_EXT::kLinear),         "Linear" }
+    { static_cast<std::uint32_t>(TES_LIGHT_FLAGS_EXT::kLinear),         "Linear" },
+    { static_cast<std::uint32_t>(TES_LIGHT_FLAGS_EXT::kBleedFix),       "BleedFix" }
 } };
 
 struct LightConfig {

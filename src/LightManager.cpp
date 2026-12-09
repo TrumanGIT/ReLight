@@ -353,17 +353,17 @@ void LightManager::attachNiPointLightToShadowSceneNode(RE::NiLight* niPointLight
 	
 	uint32_t flags = cfg.flags; 
 
-	// we set this unk060 so we can fast lookup what lights belong to what kind of sources during is light affecting surface hook 
+	// we set this unussed fade amount so we can fast lookup what lights belong to what kind of sources during is light affecting surface hook 
 	if (LightData::HasRelightFlag(flags, RELIGHT_FLAGS::kCandle)) {
-		bsLight->unk060 = 1;
+		bsLight->light->fadeAmount = 1;
 	}
 
 	else if (LightData::HasRelightFlag(flags, RELIGHT_FLAGS::kChandelier)) {
-		bsLight->unk060 = 2;
+		bsLight->light->fadeAmount = 2;
 	}
 
 	else if (LightData::HasRelightFlag(flags, RELIGHT_FLAGS::kFire)) {
-		bsLight->unk060 = 3;
+		bsLight->light->fadeAmount = 3;
 	}
 
 }
