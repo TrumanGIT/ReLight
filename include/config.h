@@ -57,7 +57,8 @@ enum class RELIGHT_FLAGS : uint32_t
     kOutdoor = 1 << 9,
     kPulse = 1 << 10,
     kInverseSquare = 1 << 11,
-    kLinear = 1 << 12
+    kLinear = 1 << 12,
+    kBleedFix = 1 << 16
 };
 
 // this is vanilla skyrim tesobjectligh flag (cs reused these unused mods) 
@@ -65,7 +66,7 @@ enum class TES_LIGHT_FLAGS_EXT
 {
     kInverseSquare = 1 << 14,
     kLinear = 1 << 15,
-    kBleedFix = 1 << 18
+    kBleedFix = 1 << 16
 };
 
 inline const std::unordered_map<RELIGHT_FLAGS, std::string> LightFlagNames{
@@ -82,7 +83,7 @@ inline const std::unordered_map<RELIGHT_FLAGS, std::string> LightFlagNames{
     { RELIGHT_FLAGS::kPulse, "Pulse" },
     { RELIGHT_FLAGS::kInverseSquare, "InverseSquare" },
     { RELIGHT_FLAGS::kLinear, "Linear" },
-    { RELIGHT_FLAGS::kLinear, "BleedFix" }
+    { RELIGHT_FLAGS::kBleedFix, "BleedFix" }
 };
 
 inline constexpr std::array<std::pair<std::uint32_t, std::string_view>, 17> flagNames{ {

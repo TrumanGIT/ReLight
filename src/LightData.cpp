@@ -143,7 +143,9 @@ void LightData::setOverlayData(RE::NiLight* niPointLight, const LightConfig& cfg
 		constexpr std::uint32_t kInverseSquare = 1u << 10;
 
 		constexpr std::uint32_t kLinear = 1u << 11;
-		
+
+		constexpr std::uint32_t kBleedFix = 1u << 16;
+	
 		//plugin lights get ISL support through their refs base object TESobjectLIGH flags
 		if (!cfg.isPluginLight && (globals::allRelightsAsISL || LightData::HasRelightFlag(cfg.flags, RELIGHT_FLAGS::kInverseSquare))) {
 			overlay->flags |= kInverseSquare;
@@ -152,6 +154,11 @@ void LightData::setOverlayData(RE::NiLight* niPointLight, const LightConfig& cfg
 		//plugin lights get Linear lighting support through their refs base objects flags
 		if (!cfg.isPluginLight && LightData::HasRelightFlag(cfg.flags, RELIGHT_FLAGS::kLinear)) {
 			overlay->flags |= kLinear;
+		}
+
+		//plugin lights get Linear lighting support through their refs base objects flags
+		if (!cfg.isPluginLight && LightData::HasRelightFlag(cfg.flags, RELIGHT_FLAGS::kBleedFix)) {
+			overlay->flags |= kBleedFix;
 		}
 			
 		overlay->size = cfg.size; // isl
