@@ -186,6 +186,20 @@ inline void getObjectFadeMult() {
 	if (auto* setting = RE::GetINISetting("fLODFadeOutMultObjects:LOD")) {
 		if (setting->GetType() == RE::Setting::Type::kFloat) {
 			globals::fLODFadeOutMultObjects = setting->GetFloat() * 1000;
+
+			logger::info("LODFadeOutMultObjects = {}", globals::fLODFadeOutMultObjects);
+		}
+	}
+}
+
+//get users skyrim pref.ini setting this sets the distance for flickering lights to be included in flicker update
+inline void getFlickeringLightDistance()
+{
+	if (auto* setting = RE::GetINISetting("fFlickeringLightDistance:General")) {
+		if (setting->GetType() == RE::Setting::Type::kFloat) {
+			globals::fFlickeringLightDistance = setting->GetFloat();
+
+			logger::info("fFlickeringLightDistance = {}", globals::fFlickeringLightDistance);
 		}
 	}
 }

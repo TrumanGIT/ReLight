@@ -1062,16 +1062,6 @@ inline float NiCosQ(float a_radians)
 	return NiCosQImpl((512.0f / RE::NI_TWO_PI) * a_radians);
 }
 
-// fFlickeringLightDistance:General is in GameplaySettings, read once at kDataLoaded
-inline void getFlickeringLightDistance()
-{
-	if (auto* setting = RE::GetINISetting("fFlickeringLightDistance:General")) {
-		if (setting->GetType() == RE::Setting::Type::kFloat) {
-			globals::fFlickeringLightDistance = setting->GetFloat();
-		}
-	}
-}
-
 // hook into player update so we can update light flicker data every frame
 struct PlayerCharacter_Update {
 

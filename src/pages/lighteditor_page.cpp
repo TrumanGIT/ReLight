@@ -472,6 +472,24 @@ void __stdcall RenderLightEditor() {
                                 globals::enableDebugLines = !globals::enableDebugLines;
                                 ini::setIniValue("Data\\SKSE\\Plugins\\ReLight.ini", "enableDebugLines",
                                     globals::enableDebugLines ? "true" : "false");
+
+                                if (globals::enableDebugLines == false) {
+                                    auto* api = DebugAPI_IMPL::DebugAPI::GetSingleton();
+                                    if (api) {
+                                        {
+                                            std::unique_lock lock(api->mutex_);
+
+                                            for (auto* line : api->LinesToDraw) {
+                                                delete line;
+                                            }
+
+                                            api->LinesToDraw.clear();
+                                        }
+
+                                        api->Update();
+                                    }
+                                
+                                }
                             }
                             if (ImGuiMCP::IsItemHovered()) ImGuiMCP::SetTooltip("Draw lines around lights to make positioning easier");
 
