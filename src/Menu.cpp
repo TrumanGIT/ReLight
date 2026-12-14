@@ -17,13 +17,17 @@ namespace UI {
 
         SKSEMenuFramework::AddSectionItem("Settings", RenderSettings);
 
-        SKSEMenuFramework::AddSectionItem("Light Editor", RenderLightEditor);
+        SKSEMenuFramework::AddSectionItem("Light Editor", RenderLightEditorLauncher);
 
         SKSEMenuFramework::AddSectionItem("Attach Lights", RenderAttachRemove);
 
         SKSEMenuFramework::AddSectionItem("Light Merge", RenderLightMergeMenu);
 
         SKSEMenuFramework::AddSectionItem("Light Flicker Prevention", RenderLightFlickerPreventionMenu);
+
+        lightEditorWindow = SKSEMenuFramework::AddWindow(RenderLightEditorWindow, true);
+        if (!lightEditorWindow)
+            logger::error("failed to register standalone light editor window");
 
         SKSEMenuFramework::AddEvent(OnMenuEvent, 0);
 
@@ -34,9 +38,12 @@ namespace UI {
     void OnMenuEvent(SKSEMenuFramework::Model::EventType eventType)
     {
         if (eventType == SKSEMenuFramework::Model::EventType::kCloseMenu) {
-            logger::info("skse menu closed");
-            //reset lines in playerupdate hook or they dont clear (race condition?) 
-            globals::skseMenuClosed.store(true);
+            // Don't run the menu-close cleanup while the standalone editor window is still open.
+            if (!lightEditorWindow || !lightEditorWindow->IsOpen.load()) {
+                logger::info("skse menu closed");
+                //reset lines in playerupdate hook or they dont clear (race condition?)
+                globals::skseMenuClosed.store(true);
+            }
         }
     }
  

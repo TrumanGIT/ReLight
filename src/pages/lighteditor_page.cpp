@@ -10,7 +10,30 @@ bool didRefreshThisFrame = false;
 static RefreshTicker lightRefreshTicker(std::chrono::seconds(1));
 
 
-void __stdcall RenderLightEditor() {
+void __stdcall RenderLightEditorWindow() {
+    if (!lightEditorWindow || !lightEditorWindow->IsOpen.load()) return;
+
+    ImGuiMCP::SetNextWindowSize(ImGuiMCP::ImVec2(520, 700), ImGuiMCP::ImGuiCond_FirstUseEver);
+
+    bool open = true;
+    if (ImGuiMCP::Begin("ReLight Light Editor###ReLightEditor", &open)) {
+        RenderLightEditorContents();
+    }
+    ImGuiMCP::End();   // End must ALWAYS be called, even if Begin returns false
+
+    if (!open) {
+        lightEditorWindow->IsOpen.store(false);
+        // Same cleanup as the menu-close path: flag it and let everyFrame clear pluginLights/DebugAPI next frame.
+        globals::skseMenuClosed.store(true);
+    }
+}
+
+void __stdcall RenderLightEditorLauncher() {
+    if (ImGuiMCP::Button("Open Light Editor") && lightEditorWindow)
+        lightEditorWindow->IsOpen.store(true);
+}
+
+void __stdcall RenderLightEditorContents() {
 
     static int relightSelectedIndex = -1;
     static int pluginSelectedIndex = -1;
@@ -393,7 +416,7 @@ void __stdcall RenderLightEditor() {
 
                 static bool showEmittanceWindow = false;
 
-                if (ImGuiMCP::BeginChild("SelectedLightSettingsChild", ImGuiMCP::ImVec2(0, 680.0f), true))
+                if (ImGuiMCP::BeginChild("SelectedLightSettingsChild", ImGuiMCP::ImVec2(0, 0), true))
                 {
                     if (globals::enableDebugLines && !isSpotLight) {
 

@@ -13,7 +13,11 @@ inline vector<RE::NiPointer<RE::BSLight>> relightLights = {};
 //vanilla, elfx, lux ect
 inline vector<RE::NiPointer<RE::BSLight>> pluginLights = {};
 
-void __stdcall RenderLightEditor();
+inline SKSEMenuFramework::Model::WindowInterface* lightEditorWindow = nullptr;
+
+void __stdcall RenderLightEditorWindow();
+void __stdcall RenderLightEditorLauncher();
+void __stdcall RenderLightEditorContents();
 
 
 inline auto lightbulbIcon = FontAwesome::UnicodeToUtf8(0xf0eb);
