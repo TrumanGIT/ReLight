@@ -61,15 +61,12 @@ void __stdcall RenderSettings() {
     if (ImGuiMCP::IsItemHovered()) ImGuiMCP::SetTooltip("Show Creation Kit Style Light Bulbs Where Lights Were Placed");
 
     ImGuiMCP::SliderInt(
-        "Max distance from light to draw debug lights",
+        "Max distance from light to draw debug lines",
         &globals::distanceForDrawDebugLines,
         0,
         10000,
         "%d");
     if (ImGuiMCP::IsItemHovered()) ImGuiMCP::SetTooltip("Any light futher then this value will not draw debug lines");
-
-
-    ImGuiMCP::Separator();
 
     if (ImGuiMCP::SliderFloat(
         "Brightness Multiplier",
