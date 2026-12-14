@@ -664,33 +664,9 @@ void LightManager::finalizeMerge(PendingMerge& p, const std::vector<RE::NiPoint3
 
 		 const int mergeCount = static_cast<int>(positions.size());  // includes this light
 
-		 // increasing brightness or radius on meshes close to each other like fxfirewithemberslgos x fxfirewithembers light 
-		 // makes it difficult to configure those cases for users so we dont increase if distance is small
-		 bool increaseBrightness = false;
-
-		 for (size_t i = 1; i < positions.size(); i++) {
-			 if (positions[0].GetDistance(positions[i]) > 25.0f) {
-				 increaseBrightness = true;
-				 break;
-			 }
-		 }
 
 		// bool isFire = p.winningConfig.flags & static_cast<uint32_t>(LIGHT_FLAGS::kFire); 
 
-		 //merge count 3 because pending merges includes ref a and we dont want to increase brightness for merges of only 2 light sources
-		 if (increaseBrightness&& mergeCount >= 3) {
-			 float fadeMultiplier = 1.0f + globals::lightFadePerMerge * static_cast<float>(mergeCount - 2);
-			 float radiusMultiplier = 1.0f + globals::lightRadiusPerMerge * static_cast<float>(mergeCount - 2);
-
-
-			 // clamp to max
-			 fadeMultiplier = std::min(fadeMultiplier, globals::lightFadeMax);
-			 radiusMultiplier = std::min(radiusMultiplier, globals::lightRadiusMax);
-
-			 p.light->fade *= fadeMultiplier;
-			 p.light->radius *= radiusMultiplier;
-
-		 }
 
 		 RE::NiPoint3 worldMid{};
 		 float sumX = 0, sumY = 0;
@@ -698,6 +674,37 @@ void LightManager::finalizeMerge(PendingMerge& p, const std::vector<RE::NiPoint3
 		 worldMid.x = sumX / positions.size();
 		 worldMid.y = sumY / positions.size();
 		 worldMid.z = positions[0].z;
+		 // how far the outermost merged light is from the new merged position
+		 float spread = 0.0f;
+		 for (const auto& pos : positions) {
+			 spread = std::max(spread, worldMid.GetDistance(pos));
+		 }
+
+		 // near duplicate meshes stacked on each other (fxfirewithembers + its lgo variant) get no boost,
+		 // otherwise those cases are hard for users to configure
+		 if (spread > 25.0f) {
+
+			 // fade: diminishing bonus. the first merge adds the most, every next merge adds
+			 // lightMergeDecay times the previous bonus. approaches lightFadeMax, never passes it.
+			 const float r = std::clamp(globals::lightMergeDecay, 0.0f, 0.99f);
+			 const float fadeMultiplier =
+				 1.0f + (globals::lightFadeMax - 1.0f) * (1.0f - std::pow(r, static_cast<float>(mergeCount - 1)));
+
+			 p.light->fade *= fadeMultiplier;
+
+			 // radius: the light moved to the median, so add back the distance to the outermost member
+			 // so it still reaches as far past it as before. capped by lightRadiusMax.
+			 // only x and y are the radius, z holds the spot light fov and must not be scaled
+			 const float baseRadius = p.light->radius.x;
+			 const float newRadius = std::min(baseRadius + spread, baseRadius * globals::lightRadiusMax);
+
+			 p.light->radius.x = newRadius;
+			 p.light->radius.y = newRadius;
+
+			 logger::debug("[LightMerge] {} lights, spread {:.1f}, fade x{:.2f}, radius {:.1f} -> {:.1f}",
+				  mergeCount, spread, fadeMultiplier, baseRadius, newRadius);
+		 }
+
 
 		 // iterate toward  median
 		 for (int iter = 0; iter < 20; iter++) {

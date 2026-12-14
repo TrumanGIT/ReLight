@@ -369,13 +369,13 @@ namespace ini {
 			continue;
 		}
 
-		if (key == "light fade increase per merge") {
-			globals::lightFadePerMerge = std::stof(value);
+		// replaced by "light merge decay", ignore old ini lines
+		if (key == "light fade increase per merge" || key == "light radius increase per merge") {
 			continue;
 		}
 
-		if (key == "light radius increase per merge") {
-			globals::lightRadiusPerMerge = std::stof(value);
+		if (key == "light merge decay") {
+			globals::lightMergeDecay = std::stof(value);
 			continue;
 		}
 
@@ -552,8 +552,7 @@ namespace ini {
 	outFile << "light merge distance increased=" << globals::lightMergeSeekingDistance << "\n";
 	outFile << "max z diff to merge=" << globals::fMaxZDiffToMerge << "\n";
 	outFile << "max z diff to merge increased=" << globals::fMaxZDiffToMergeIncreased << "\n";
-	outFile << "light fade increase per merge=" << globals::lightFadePerMerge << "\n";
-	outFile << "light radius increase per merge=" << globals::lightRadiusPerMerge << "\n";
+	outFile << "light merge decay=" << globals::lightMergeDecay << "\n";
 	outFile << "light fade max=" << globals::lightFadeMax << "\n";
 	outFile << "light radius max=" << globals::lightRadiusMax << "\n";
 	outFile << "light merge max lights=" << globals::lightMergeMaxLights << "\n\n";

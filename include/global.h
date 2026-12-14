@@ -106,9 +106,9 @@ namespace globals
 
     inline float fMaxZDiffToMerge = 28.70f;
 
-    inline float lightFadePerMerge = 0.3f;   
+    // each extra merged light adds this fraction of the previous light's fade bonus (diminishing returns)
+    inline float lightMergeDecay = 0.6f;
 
-    inline float lightRadiusPerMerge = 0.2f; 
 
     inline float lightFadeMax = 2.0f;    // maximum total fade multiplier
     inline float lightRadiusMax = 2.0f;  // maximum total radius multiplier

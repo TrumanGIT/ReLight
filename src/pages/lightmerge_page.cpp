@@ -109,21 +109,17 @@ void __stdcall RenderLightMergeMenu() {
             ImGuiMCP::SetTooltip("For configs with the IncreasedMergeDistance flag");
         }
 
-        ImGuiMCP::SliderFloat("Fade Boost per Merge", &globals::lightFadePerMerge, 0.0f, 1.0f);
+        ImGuiMCP::SliderFloat("Fade Boost Falloff", &globals::lightMergeDecay, 0.1f, 0.95f);
         if (ImGuiMCP::IsItemHovered())
-            ImGuiMCP::SetTooltip("Increase in fade per additional merged light.");
-
-        ImGuiMCP::SliderFloat("Radius Boost per Merge", &globals::lightRadiusPerMerge, 0.0f, 1.0f);
-        if (ImGuiMCP::IsItemHovered())
-            ImGuiMCP::SetTooltip("Increase in radius per additional merged light.");
+            ImGuiMCP::SetTooltip("Each extra merged light adds this fraction of the previous light's fade bonus.\nLower = most of the boost comes from the first few merges.\nHigher = bonus keeps growing with bigger groups.");
 
         ImGuiMCP::SliderFloat("Max Fade Multiplier", &globals::lightFadeMax, 1.0f, 5.0f);
         if (ImGuiMCP::IsItemHovered())
-            ImGuiMCP::SetTooltip("Max fade mult after merging.");
+            ImGuiMCP::SetTooltip("Fade multiplier that large merged groups approach but never pass.");
 
         ImGuiMCP::SliderFloat("Max Radius Multiplier", &globals::lightRadiusMax, 1.0f, 5.0f);
         if (ImGuiMCP::IsItemHovered())
-            ImGuiMCP::SetTooltip("Max radius mult after merging.");
+            ImGuiMCP::SetTooltip("Merged radius grows by how spread out the lights are.\nThis caps it at this multiple of the original radius.");
 
         ImGuiMCP::PopItemWidth();
     }
