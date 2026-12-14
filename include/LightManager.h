@@ -13,13 +13,9 @@ struct LightManager {
         RE::NiPointer<RE::NiPointLight> light;
         LightConfig winningConfig;
         std::string refALightName; 
-        std::vector<RE::ObjectRefHandle> candidateHandles;
-        std::chrono::steady_clock::time_point registeredAt;
 
     };
 
-    static inline std::vector<PendingMerge> pendingMerges;
-    static inline std::mutex pendingMergesMutex;
 
   static bool IsAnimationsOn(RE::TESObjectREFR* a_this, RE::FormID baseFormID);
 
@@ -42,11 +38,8 @@ struct LightManager {
 
   static void ReinitializeEnchantmentLights(RE::Actor* player);
 
-  static void fillPendingMerges(RE::TESObjectREFR* a_this,
-      RE::NiPointLight* childLight, const LightConfig& cfg, RE::NiNode* a_root,
-      bool useMeshPath);
-
-  static void finalizeMerge(PendingMerge& p, const std::vector<RE::ObjectRefHandle>& validMerges);
+  // otherPositions: world positions of the lights merged into p.light (p.light itself not included)
+  static void finalizeMerge(PendingMerge& p, const std::vector<RE::NiPoint3>& otherPositions);
 
   static void AttachDebugMarker(RE::NiNode* a_node, RE::NiLight* light);
 

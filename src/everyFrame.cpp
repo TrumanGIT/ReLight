@@ -1,4 +1,5 @@
 #include "everyFrame.h"
+#include "LightMerger.h"
 #include "pages/lighteditor_page.h"
 
 
@@ -12,7 +13,8 @@ void PlayerCharacter_Update::thunk(RE::PlayerCharacter* player, float delta) {
 		return;
 	}
 
-	handlePendingMerges();
+	// places relight lights that loaded after their cell was already merged (dynamic candles ect)
+	LightMerger::ProcessLate(delta);
 
 	// if cell is loaded lets wait 1 second before continuing. 
 	if (globals::cellFullyLoaded.load() && !globals::secondAfterCellFullyLoaded.load()) {
@@ -26,10 +28,6 @@ void PlayerCharacter_Update::thunk(RE::PlayerCharacter* player, float delta) {
 		// clear so ref can be reprocessed again. for mods like dynamic candles
 		std::lock_guard lock(globals::refsWithAttachedLightsMutex);
 		globals::refsWithAttachedLights.clear();
-
-		// clear so ref can be reprocessed again. for mods like dynamic candles
-		std::lock_guard lock2(globals::mergedRefsMutex);
-		globals::mergedRefs.clear();
 	}
 
 	auto* ssNode = RE::BSShaderManager::State::GetSingleton().shadowSceneNode[0];

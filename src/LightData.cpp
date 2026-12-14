@@ -289,36 +289,6 @@ RE::ShadowSceneNode::LIGHT_CREATE_PARAMS LightData::makeLightParams(const LightC
 	 return (flags & static_cast<uint32_t>(flag)) != 0;
  }
 
-  bool LightData::ShouldMergeByFlags(uint32_t refAflags, uint32_t otherRefFlags)
- {
-	 // same-type merges
-	 if (HasRelightFlag(refAflags, RELIGHT_FLAGS::kCandle) &&
-		 HasRelightFlag(otherRefFlags, RELIGHT_FLAGS::kCandle)) {
-		 return true;
-	 }
-
-	 if (HasRelightFlag(refAflags, RELIGHT_FLAGS::kFire) &&
-		 HasRelightFlag(otherRefFlags, RELIGHT_FLAGS::kFire)) {
-		 return true;
-	 }
-
-	 // giant campfires merge with fires
-	 if ((HasRelightFlag(refAflags, RELIGHT_FLAGS::kGiantCampfire) &&
-		 HasRelightFlag(otherRefFlags, RELIGHT_FLAGS::kFire)) ||
-		 (HasRelightFlag(refAflags, RELIGHT_FLAGS::kFire) &&
-			 HasRelightFlag(otherRefFlags, RELIGHT_FLAGS::kGiantCampfire))) {
-		 return true;
-	 }
-
-	 if (HasRelightFlag(refAflags, RELIGHT_FLAGS::kOther) &&
-		 HasRelightFlag(otherRefFlags, RELIGHT_FLAGS::kOther)) {
-		 return true;
-	 }
-
-	 return false;
- }
-
-
 bool LightData::foundConfigForLightByConfigID(const RE::NiLight* light) {
 	return LightData::configIDToJsonCfg.contains(light->unk138);
 }

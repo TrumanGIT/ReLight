@@ -141,6 +141,5 @@ struct LightData {
 
 	static bool HasRelightFlag(uint32_t flags, RELIGHT_FLAGS flag);
 
-	static bool ShouldMergeByFlags(uint32_t refAflags, uint32_t otherRefFlags);
 
 }; 

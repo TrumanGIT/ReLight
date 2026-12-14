@@ -46,7 +46,13 @@ namespace raycast {
 
 		auto* cell = player->GetParentCell();
 		if (!cell) return false;
-		auto* world = cell->GetbhkWorld();
+		return HasAnythingBetween(cell->GetbhkWorld(), start, end);
+	}
+
+	// use the world of the cell the lights are in. during loading the player can still be
+	// parented to the previous cell, so the player's world can be the wrong one
+	bool HasAnythingBetween(RE::bhkWorld* world, RE::NiPoint3 start, RE::NiPoint3 end)
+	{
 		if (!world) return false;
 
 		bool hitLow = TESRayHitStatic(world, start + RE::NiPoint3(0, 0, 35.0f), end + RE::NiPoint3(0, 0, 35.0f));

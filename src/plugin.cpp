@@ -12,6 +12,7 @@
 #include "vanillaMenus.h"
 #include "ini.h"
 #include "PlayerCellChangeEvent.h"
+#include "LightMerger.h"
 
 
 static void MessageHandler(SKSE::MessagingInterface::Message* msg) {
@@ -55,6 +56,9 @@ static void MessageHandler(SKSE::MessagingInterface::Message* msg) {
 
         // EVENT SINK IS USED TO REINITIALIZE LIGHTS CLEANED BY THE ENGINE 
         CellChangeEvent::registerEventSink();
+
+        // light merging runs when a cell reports fully loaded (collision ready for raycasts)
+        LightMerger::RegisterEventSink();
 
         WeaponSheatheEventHandler::Install();
 

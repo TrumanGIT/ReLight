@@ -93,6 +93,9 @@ namespace globals
 
     inline int lightMergeMaxLights = 12;
 
+    // also merge vanilla / other mod lights by color, not just ReLight lights
+    inline bool mergeNonRelightLights = true;
+
     inline float lightMergeSeekingDistance = 188;
 
     inline float lightMergeDistance = 130;
@@ -139,8 +142,6 @@ namespace globals
     inline std::mutex refsWithAttachedLightsMutex{};
     inline std::unordered_set<RE::FormID> refsWithAttachedLights{};
 
-    inline std::mutex mergedRefsMutex{};
-    inline std::unordered_set<RE::FormID> mergedRefs{};
 
     inline std::vector<std::string> enableByEditorID = {};
 

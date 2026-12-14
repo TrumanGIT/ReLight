@@ -1,6 +1,7 @@
 #include "LightAttachmentHooks.h"
 #include "forms.h"
 #include "disableLights.h"
+#include "LightMerger.h"
 
 //attach light to spells explosions effects and the likes, no light merging and exact mesh paths required
 namespace ObjectReference
@@ -129,15 +130,10 @@ RE::NiAVObject* TESObjectREFRLoad3D::thunk(RE::TESObjectREFR* a_this, bool a_bac
 
     RE::FormID refFormID = a_this->GetFormID();
 
-    // ref already has a light placed, introduced to skip over refs that got a merged light
+    // ref already has a light placed
     {
         std::lock_guard lock(globals::refsWithAttachedLightsMutex);
         if (globals::refsWithAttachedLights.count(refFormID) > 0)
-            return niAVObject;
-    }
-    {
-        std::lock_guard lock(globals::mergedRefsMutex);
-        if (globals::mergedRefs.count(refFormID) > 0)
             return niAVObject;
     }
 
@@ -249,7 +245,7 @@ RE::NiAVObject* TESObjectREFRLoad3D::thunk(RE::TESObjectREFR* a_this, bool a_bac
                 return niAVObject;
             }
 
-            LightManager::fillPendingMerges(a_this, cloneLight, baseCfgs->front(), a_root, false);
+            LightMerger::Defer(a_this, cloneLight, baseCfgs->front(), a_root);
             return niAVObject;
         }
 
