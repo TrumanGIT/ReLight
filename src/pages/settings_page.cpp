@@ -60,9 +60,6 @@ void __stdcall RenderSettings() {
     ImGuiMCP::Checkbox("Enable Debugging Light Bulbs", &globals::enableDebugLightBulbs);
     if (ImGuiMCP::IsItemHovered()) ImGuiMCP::SetTooltip("Show Creation Kit Style Light Bulbs Where Lights Were Placed");
 
-    ImGuiMCP::Checkbox("Draw Debug Lines", &globals::enableDebugLines);
-    if (ImGuiMCP::IsItemHovered()) ImGuiMCP::SetTooltip("Draw Lines Around Lights to make positioning easier");
-
     ImGuiMCP::SliderInt(
         "Max distance from light to draw debug lights",
         &globals::distanceForDrawDebugLines,

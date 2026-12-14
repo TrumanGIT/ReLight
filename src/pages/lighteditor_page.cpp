@@ -1,6 +1,7 @@
 #include "pages/lighteditor_page.h"
 #include "../ticker.h"
 #include "../everyframe.h"
+#include "../ini.h"
 
 using namespace UI;
 
@@ -437,6 +438,8 @@ void __stdcall RenderLightEditor() {
 
                         float flagsButtonWidth = flagsTextSize.x + style->FramePadding.x * 2.0f;
 
+                        float eyeButtonWidth = ImGuiMCP::CalcTextSize(eyeIcon.c_str(), nullptr, false, -1.0f).x + style->FramePadding.x * 2.0f;
+
                         ImGuiMCP::Text("Name:");
                         ImGuiMCP::SameLine();
                         ImGuiMCP::Dummy(ImGuiMCP::ImVec2(35.0f, 0.0f));
@@ -444,7 +447,7 @@ void __stdcall RenderLightEditor() {
 
                         ImGuiMCP::ImVec2 avail = ImGuiMCP::GetContentRegionAvail();
 
-                        float nameInputWidth = avail.x - flagsButtonWidth - kButtonSpacing;
+                        float nameInputWidth = avail.x - flagsButtonWidth - eyeButtonWidth - kButtonSpacing;
                         if (nameInputWidth < 50.0f) {
                             nameInputWidth = 50.0f;
                         }
@@ -464,6 +467,14 @@ void __stdcall RenderLightEditor() {
 
 
                         if (!config.isPluginLight) {
+                            ImGuiMCP::SameLine(0.0f, kButtonSpacing);
+                            if (ImGuiMCP::Button(eyeIcon.c_str())) {
+                                globals::enableDebugLines = !globals::enableDebugLines;
+                                ini::setIniValue("Data\\SKSE\\Plugins\\ReLight.ini", "enableDebugLines",
+                                    globals::enableDebugLines ? "true" : "false");
+                            }
+                            if (ImGuiMCP::IsItemHovered()) ImGuiMCP::SetTooltip("Draw lines around lights to make positioning easier");
+
                             ImGuiMCP::SameLine(0.0f, kButtonSpacing);
                             RenderRelightFlags(config.flags);
                         }

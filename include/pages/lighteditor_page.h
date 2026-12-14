@@ -30,6 +30,8 @@ inline auto plusIcon = FontAwesome::UnicodeToUtf8(0xf055);
 
 inline auto flagIcon = FontAwesome::UnicodeToUtf8(0xf024);
 
+inline auto eyeIcon = FontAwesome::UnicodeToUtf8(0xf06e);
+
 
 struct LightGroupData
 {

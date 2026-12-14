@@ -2,6 +2,8 @@
 #include "utility.h"
 #include "forms.h"
 
+#include <cctype>
+
 namespace ini {
 
  void IniParser()
@@ -582,7 +584,59 @@ namespace ini {
 	return true;
 }
 
- bool AppendMenuExcludedRefToINI(const std::string& iniPath, const std::string& refIDAndModName)
+ // Rewrites only the value of one key in the ini, leaving everything else byte for byte
+	bool setIniValue(const std::string& iniPath, const std::string& key, const std::string& value)
+	{
+		if (iniPath.empty() || key.empty()) {
+			logger::error("setIniValue: iniPath or key was empty");
+			return false;
+		}
+
+		std::ifstream inFile(iniPath);
+		if (!inFile.is_open()) {
+			logger::error("setIniValue: failed to open {}", iniPath);
+			return false;
+		}
+
+		std::vector<std::string> lines;
+		std::string line;
+		while (std::getline(inFile, line)) lines.push_back(line);
+		inFile.close();
+
+		auto lower = [](std::string s) {
+			for (auto& c : s) c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
+			return s;
+		};
+
+		const std::string wanted = lower(trim(key));
+		for (auto& l : lines) {
+			const auto eq = l.find('=');
+			if (eq == std::string::npos) continue;
+			if (lower(trim(l.substr(0, eq))) != wanted) continue;
+
+			l = l.substr(0, eq + 1) + value;
+			std::ofstream outFile(iniPath, std::ios::trunc);
+			if (!outFile.is_open()) {
+				logger::error("setIniValue: failed to write {}", iniPath);
+				return false;
+			}
+			for (const auto& outLine : lines) outFile << outLine << "\n";
+			logger::info("setIniValue: {} = {}", key, value);
+			return true;
+		}
+
+		lines.push_back(key + "=" + value);
+		std::ofstream outFile(iniPath, std::ios::trunc);
+		if (!outFile.is_open()) {
+			logger::error("setIniValue: failed to write {}", iniPath);
+			return false;
+		}
+		for (const auto& outLine : lines) outFile << outLine << "\n";
+		logger::info("setIniValue: added {} = {}", key, value);
+		return true;
+	}
+
+	bool AppendMenuExcludedRefToINI(const std::string& iniPath, const std::string& refIDAndModName)
 {
 	if (iniPath.empty()) {
 		logger::error("AppendMenuExcludedRefToINI: iniPath was empty");

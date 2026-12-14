@@ -6,7 +6,9 @@ namespace ini {
 
 	void IniParser();
 
-	bool saveSettingsToIni(); 
+	bool saveSettingsToIni();
+
+	bool setIniValue(const std::string& iniPath, const std::string& key, const std::string& value); 
 
 	bool RemoveMenuExcludedRefFromINI(const std::string& iniPath, const std::string& refIDAndModName);
 
