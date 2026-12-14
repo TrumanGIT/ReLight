@@ -1062,7 +1062,17 @@ inline float NiCosQ(float a_radians)
 	return NiCosQImpl((512.0f / RE::NI_TWO_PI) * a_radians);
 }
 
-// hook into player update so we can update light flicker data every fram
+// fFlickeringLightDistance:General is in GameplaySettings, read once at kDataLoaded
+inline void getFlickeringLightDistance()
+{
+	if (auto* setting = RE::GetINISetting("fFlickeringLightDistance:General")) {
+		if (setting->GetType() == RE::Setting::Type::kFloat) {
+			globals::fFlickeringLightDistance = setting->GetFloat();
+		}
+	}
+}
+
+// hook into player update so we can update light flicker data every frame
 struct PlayerCharacter_Update {
 
     static void thunk(RE::PlayerCharacter* player, float delta);
@@ -1083,8 +1093,8 @@ struct NiLightFlickerHook {
 template <class T>
 static void updateLights(T& lights, float delta, bool shadowLights, RE::NiPoint3 playerPos, bool updateExternalEmittance)
 {
-	constexpr float maxDist = 5000.0f;
-	constexpr float maxDistSq = maxDist * maxDist;
+	const float maxDist = globals::fFlickeringLightDistance;
+	const float maxDistSq = maxDist * maxDist;
 
 	std::vector<RE::NiPointer<RE::NiLight>> toRemove;
 

@@ -17,6 +17,9 @@ namespace globals
 
     inline float brightnessModifier = 1.0f; 
 
+    // fFlickeringLightDistance:General, read at kDataLoaded; max distance lights are updated within
+    inline float fFlickeringLightDistance = 5000.0f; 
+
     inline std::atomic_bool skseMenuClosed{ false };
 
     //Attach Misc Lights

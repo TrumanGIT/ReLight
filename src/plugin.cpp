@@ -42,6 +42,8 @@ static void MessageHandler(SKSE::MessagingInterface::Message* msg) {
     {
         ini::IniParser();
 
+        getFlickeringLightDistance();
+
         //cs installed dont need flicker prevention
         if (globals::islInstalled || globals::isNativeLightFlickerFixInstalled) globals::enableLightFlickerPreventionMeasures = false;
 
