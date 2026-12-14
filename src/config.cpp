@@ -24,6 +24,127 @@ else { \
     config.C = I; \
 } \
 
+	// Resolves a "0x{localFormID}~{modName}" entry to its runtime FormID, using the
+	// same rules as parseFormIDs (light plugins keep their FE prefix, everything
+	// else drops the load order index). Returns 0 when the entry can't be resolved.
+	static RE::FormID ResolveFormIDString(const std::string& id, bool isPluginLight)
+	{
+		auto tildePos = id.find('~');
+		if (tildePos == std::string::npos) {
+			logger::warn("Invalid FormID~ModName entry '{}'", id);
+			return 0;
+		}
+
+		std::string formIDStr = trim(id.substr(0, tildePos));
+		std::string modName = trim(id.substr(tildePos + 1));
+		toLower(modName);
+
+		try {
+			if (formIDStr.starts_with("0x") || formIDStr.starts_with("0X")) {
+				formIDStr = formIDStr.substr(2);
+			}
+
+			std::uint32_t parsedID = std::stoul(formIDStr, nullptr, 16);
+			const bool isLightPlugin = formIDStr.length() <= 3;
+
+			const auto* dataHandler = RE::TESDataHandler::GetSingleton();
+			if (!dataHandler) {
+				logger::warn("TESDataHandler was null while resolving '{}'", id);
+				return 0;
+			}
+
+			const RE::TESFile* file = forms::ResolveTESFileWithFallback(dataHandler, modName, isLightPlugin, isPluginLight);
+			if (!file) {
+				logger::warn("Invalid mod name '{}' while resolving '{}'", modName, id);
+				return 0;
+			}
+
+			// light plugins we need to store the full runtime ID so we dont get accidental matches with using just 3 digit forms as the key
+			// example light plugin form is parsed as 0x019 and thats all we use there is high chance for unintended match
+			if (!isLightPlugin) {
+				parsedID &= 0x00FFFFFF;
+			}
+			else {
+				const auto localID = parsedID & 0xFFF;
+
+				parsedID =
+					(static_cast<RE::FormID>(file->compileIndex) << 24) |
+					(static_cast<RE::FormID>(file->smallFileCompileIndex) << 12) |
+					localID;
+			}
+
+			return static_cast<RE::FormID>(parsedID);
+		}
+		catch (const std::exception& e) {
+			logger::warn("Failed to resolve '{}': {}", id, e.what());
+			return 0;
+		}
+	}
+
+	// Plugin light configs used to be saved as "<EDID> (<configID>)", where the number was the internal
+	// per-session counter. Rebuild the name from the light's real form IDs so old saves show the same
+	// name new ones get. Returns an empty string when the name isn't the old generated format (i.e. the
+	// user renamed it) or when the IDs can't be resolved, in which case the stored name is kept.
+	static std::string RebuildPluginLightMenuName(const LightConfig& config, const json& data)
+	{
+		const auto open = config.menuName.rfind(" (");
+		if (open == std::string::npos || config.menuName.back() != ')') {
+			return {};
+		}
+
+		const auto hex = config.menuName.substr(open + 2, config.menuName.size() - open - 3);
+		const auto isHex = [](char c) {
+			return (c >= '0' && c <= '9') || (c >= 'A' && c <= 'F') || (c >= 'a' && c <= 'f');
+		};
+		if (hex.size() != 8 || !std::all_of(hex.begin(), hex.end(), isHex)) {
+			return {};
+		}
+
+		const std::string edid = config.menuName.substr(0, open);
+		if (edid.empty()) {
+			return {};
+		}
+
+		const auto resolveList = [&](const char* key) {
+			std::vector<RE::FormID> ids;
+			if (!data.contains(key)) {
+				return ids;
+			}
+
+			const auto& entries = data[key];
+			if (entries.is_string()) {
+				auto id = ResolveFormIDString(entries.get<std::string>(), config.isPluginLight);
+				if (id != 0) ids.push_back(id);
+			}
+			else if (entries.is_array()) {
+				for (const auto& entry : entries) {
+					if (!entry.is_string()) continue;
+					auto id = ResolveFormIDString(entry.get<std::string>(), config.isPluginLight);
+					if (id != 0) ids.push_back(id);
+				}
+			}
+			return ids;
+		};
+
+		const auto baseIDs = resolveList("baseID");
+		if (baseIDs.empty()) {
+			return {};
+		}
+
+		const auto refIDs = resolveList("refID");
+
+		std::string name = std::format("{} [LIGH {:08X}", edid, baseIDs.front());
+		for (size_t i = 1; i < baseIDs.size(); ++i) {
+			name += std::format(" | LIGH {:08X}", baseIDs[i]);
+		}
+		for (const auto id : refIDs) {
+			name += std::format(" | REF {:08X}", id);
+		}
+		name += ']';
+
+		return name;
+	}
+
 // used for skyrim lights
 void CreateConfigFromPluginLight(LightConfig& cfg, RE::NiLight* niLight, RE::TESObjectLIGH* light, RE::TESObjectREFR * ref, std::string& edid, std::string& modName, bool useBaseID) {
 	auto& rt = niLight->GetLightRuntimeData();
@@ -57,7 +178,14 @@ void CreateConfigFromPluginLight(LightConfig& cfg, RE::NiLight* niLight, RE::TES
 
 	cfg.configID = globals::nextID++;
 	cfg.menuCategory = modName;
-	cfg.menuName = std::format("{} ({:08X})",edid, cfg.configID);
+
+	// configID is an internal per-session counter (also stored in NiLight::unk138 for lookups),
+	// not a form ID, so it must not be shown as if it were one.
+	auto displayBaseID = light->GetFormID();
+	auto displayRefID = ref ? ref->GetFormID() : 0;
+	cfg.menuName = displayRefID
+		? std::format("{} [LIGH {:08X} | REF {:08X}]", edid, displayBaseID, displayRefID)
+		: std::format("{} [LIGH {:08X}]", edid, displayBaseID);
 	cfg.isPluginLight = true;
 
 	cfg.flags = static_cast<uint32_t>(light->data.flags.underlying());
@@ -67,7 +195,7 @@ void CreateConfigFromPluginLight(LightConfig& cfg, RE::NiLight* niLight, RE::TES
 	auto formIDandModName = forms::BuildFormIDAndModName(formID, modName);
 
 	// strip load order index (first 2 digits) if not a light plugin
-	if ((formID & 0xFF000000) != 0xFE) {
+	if ((formID >> 24) != 0xFE) {
 		formID &= 0x00FFFFFF;
 	}
 
@@ -123,6 +251,13 @@ bool loadConfiguration(LightConfig& config, const json& data) {
 
 		FOREACH_BOOL(BOOL2JSON_READ)
 		FOREACH_FLOAT(FLOAT2JSON_READ)
+
+		if (config.isPluginLight) {
+			// old saves named plugin lights with the internal config counter; rebuild from real form IDs
+			if (auto rebuiltName = RebuildPluginLightMenuName(config, data)) {
+				config.menuName = rebuiltName;
+			}
+		}
 
 			// TODO:: Pulse needs higher like a value of 5
 			//halfway through mods lifetime we change flicker dramatically, this is to help existing configs not look terrible. 
@@ -742,94 +877,33 @@ bool saveNewConfiguration(LightConfig& config)
 			  continue;
 		  }
 
-		  auto tildePos = id.find('~');
-		  if (tildePos == std::string::npos) {
-			  logger::warn("Invalid {} format '{}', expected FormID~ModName", key, id);
-			  continue;
+		  // parsedID is local FormID key
+		  RE::FormID runtimeID = ResolveFormIDString(id, cfg.isPluginLight);
+		  if (runtimeID == 0) {
+		    continue;
 		  }
 
-		  std::string formIDStr = trim(id.substr(0, tildePos));
-		  std::string modName = trim(id.substr(tildePos + 1));
-		  toLower(modName);
-
-		  try {
-			  if (formIDStr.starts_with("0x") || formIDStr.starts_with("0X")) {
-				  formIDStr = formIDStr.substr(2);
-			  }
-
-			  std::uint32_t parsedID = std::stoul(formIDStr, nullptr, 16);
-
-			  const bool isLightPlugin = formIDStr.length() <= 3;
-
-			  if (isLightPlugin)
-			  logger::debug("light plugin found when parsing ids"); 
-
-			  auto* dataHandler = RE::TESDataHandler::GetSingleton();
-			  if (!dataHandler) {
-				  logger::warn("TESDataHandler was null while parsing {} '{}'", key, id);
-				  continue;
-			  }
-
-			  // unified resolver (handles normal mods + light mods + vanilla fallback)
-			  const RE::TESFile* file = forms::ResolveTESFileWithFallback(dataHandler, modName, isLightPlugin, cfg.isPluginLight);
-
-			  if (!file) {
-				  logger::warn("Invalid mod name '{}' in {} '{}'", modName, key, id);
-				  continue;
-			  }
-
-			  // remove load order index of non light plugins incase users load order changes
-			  if (!isLightPlugin) {
-				  parsedID &= 0x00FFFFFF;
-			  }
-
-			  // light plugins we need to store the full runtime ID so we dont get accidental matches with using just 3 digit forms as the key
-			  // example light plugin form is parsed as 0x019 and thats all we use there is high chance for unintended match
-			  else {
-				  const auto localID = parsedID & 0xFFF;
-
-				  parsedID =
-					  (static_cast<RE::FormID>(file->compileIndex) << 24) |
-					  (static_cast<RE::FormID>(file->smallFileCompileIndex) << 12) |
-					  localID;
-
-				  logger::debug(
-					  "Resolved light plugin form 0x{:03X} from '{}' -> runtime FormID 0x{:08X}",
-					  static_cast<std::uint32_t>(localID),
-					  modName,
-					  static_cast<std::uint32_t>(parsedID)
-				  );
-			  }
-
-			  // parsedID is local FormID key
-			  RE::FormID runtimeID = parsedID;
-
-			  if (isBaseID) {
-				  if (LightData::HasRelightFlag(cfg.flags, RELIGHT_FLAGS::kOutdoor)) {
-					  LightData::baseFormIDToJsonCfgExteriors[runtimeID].push_back(cfg);
-					  logger::info("adding base ID outdoor config 0x{:08X}", static_cast<std::uint32_t>(runtimeID));
-				  }
-				  else {
-					  LightData::baseFormIDToJsonCfg[runtimeID].push_back(cfg);
-					  logger::info("adding base ID config 0x{:08X}", static_cast<std::uint32_t>(runtimeID));
-				  }
+		  if (isBaseID) {
+			  if (LightData::HasRelightFlag(cfg.flags, RELIGHT_FLAGS::kOutdoor)) {
+				  LightData::baseFormIDToJsonCfgExteriors[runtimeID].push_back(cfg);
+				  logger::info("adding base ID outdoor config 0x{:08X}", static_cast<std::uint32_t>(runtimeID));
 			  }
 			  else {
-				  if (LightData::HasRelightFlag(cfg.flags, RELIGHT_FLAGS::kOutdoor)) {
-					  LightData::refFormIDToJsonCfgExteriors[runtimeID].push_back(cfg);
-					  logger::info("adding ref ID outdoor config 0x{:08X}", static_cast<std::uint32_t>(runtimeID));
-				  }
-				  else {
-					  LightData::refFormIDToJsonCfg[runtimeID].push_back(cfg);
-					  logger::info("adding ref ID config 0x{:08X}", static_cast<std::uint32_t>(runtimeID));
-				  }
+				  LightData::baseFormIDToJsonCfg[runtimeID].push_back(cfg);
+				  logger::info("adding base ID config 0x{:08X}", static_cast<std::uint32_t>(runtimeID));
 			  }
 		  }
-		  catch (...) {
-			  logger::warn("Failed to parse {} '{}' in {}", key, id, p);
-			  continue;
+		  else {
+			  if (LightData::HasRelightFlag(cfg.flags, RELIGHT_FLAGS::kOutdoor)) {
+				  LightData::refFormIDToJsonCfgExteriors[runtimeID].push_back(cfg);
+				  logger::info("adding ref ID outdoor config 0x{:08X}", static_cast<std::uint32_t>(runtimeID));
+			  }
+			  else {
+				  LightData::refFormIDToJsonCfg[runtimeID].push_back(cfg);
+				  logger::info("adding ref ID config 0x{:08X}", static_cast<std::uint32_t>(runtimeID));
+			  }
 		  }
-	  }
+		  }
 
 	  // only create one lightconfig object for these maps
 	  LightData::configIDToJsonCfg[cfg.configID] = cfg;
