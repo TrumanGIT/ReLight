@@ -1271,6 +1271,10 @@ static void DrawLightDebugSpheres(T& lights, RE::NiPoint3 playerPos, uint32_t co
 	auto* api = DebugAPI_IMPL::DebugAPI::GetSingleton();
 	if (!api) return;
 
+	// white origin marker for the selected light
+	constexpr RE::NiColorA kOriginColor{ 1.0f, 1.0f, 1.0f, 1.0f };
+	constexpr float kOriginMarkerRadius = 4.0f;
+
 	for (auto& light : lights) {
 		if (!light || !light->light) continue;
 
@@ -1289,6 +1293,11 @@ static void DrawLightDebugSpheres(T& lights, RE::NiPoint3 playerPos, uint32_t co
 		api->DrawCircle(worldPos, radius, RE::NiPoint3(0.0f, 0.0f, 0.0f), 1); // XY
 		api->DrawCircle(worldPos, radius, RE::NiPoint3(RE::NI_HALF_PI, 0.0f, 0.0f), 1); // XZ
 		api->DrawCircle(worldPos, radius, RE::NiPoint3(0.0f, RE::NI_HALF_PI, 0.0f), 1); // YZ
+
+		// small white marker at the light origin
+		api->DrawCircle(worldPos, kOriginMarkerRadius, RE::NiPoint3(0.0f, 0.0f, 0.0f), 1, kOriginColor); // XY
+		api->DrawCircle(worldPos, kOriginMarkerRadius, RE::NiPoint3(RE::NI_HALF_PI, 0.0f, 0.0f), 1, kOriginColor); // XZ
+		api->DrawCircle(worldPos, kOriginMarkerRadius, RE::NiPoint3(0.0f, RE::NI_HALF_PI, 0.0f), 1, kOriginColor); // YZ
 	}
 }
 
