@@ -9,6 +9,16 @@ bool didRefreshThisFrame = false;
 
 static RefreshTicker lightRefreshTicker(std::chrono::seconds(1));
 
+static int s_launcherLastFrame = -10;
+static bool s_suppressAutoOpen = false;
+
+static void OpenLightEditorPopup() {
+    if (!lightEditorWindow) return;
+    lightEditorWindow->IsOpen.store(true);            // MUST happen before hiding the panel
+    if (auto* main = SKSEMenuFramework::GetMainWindow())
+        main->IsOpen.store(false);
+}
+
 
 void __stdcall RenderLightEditorWindow() {
     if (!lightEditorWindow || !lightEditorWindow->IsOpen.load()) return;
@@ -25,12 +35,29 @@ void __stdcall RenderLightEditorWindow() {
         lightEditorWindow->IsOpen.store(false);
         // Same cleanup as the menu-close path: flag it and let everyFrame clear pluginLights/DebugAPI next frame.
         globals::skseMenuClosed.store(true);
+
+        // Editor closed: bring the panel back. If it was hidden, suppress the
+        // launcher's arrival so it doesn't reopen the editor immediately.
+        if (auto* main = SKSEMenuFramework::GetMainWindow()) {
+            if (!main->IsOpen.load())
+                s_suppressAutoOpen = true;
+            main->IsOpen.store(true);
+        }
     }
 }
 
 void __stdcall RenderLightEditorLauncher() {
-    if (ImGuiMCP::Button("Open Light Editor") && lightEditorWindow)
-        lightEditorWindow->IsOpen.store(true);
+    const int frame = ImGuiMCP::GetFrameCount();
+    const bool justArrived = frame - s_launcherLastFrame > 1;
+    s_launcherLastFrame = frame;
+
+    if (justArrived) {
+        if (s_suppressAutoOpen) s_suppressAutoOpen = false;
+        else                    OpenLightEditorPopup();
+    }
+
+    if (ImGuiMCP::Button("Open Light Editor"))
+        OpenLightEditorPopup();
 }
 
 void __stdcall RenderLightEditorContents() {
