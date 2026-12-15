@@ -442,14 +442,6 @@ bool LightManager::processByFilePath(RE::TESObjectREFR* a_this,  std::string mes
 void LightManager::reinitializeLightsWithinRange(RE::PlayerCharacter* player) {
 
 	logger::debug("reinitializing lights within range");
-
-	
-	{
-		std::scoped_lock lock(globals::refsWithAttachedLightsMutex);
-		globals::refsWithAttachedLights.clear();
-	}
-
-	
 	
 	RE::TES::GetSingleton()->ForEachReferenceInRange(player, 15000, [](RE::TESObjectREFR* ref) {
 
@@ -546,10 +538,6 @@ void LightManager::reinitializeLightsWithinRange(RE::PlayerCharacter* player) {
 			}
 		}
 	});
-	
-		std::scoped_lock refsLock(globals::refsWithAttachedLightsMutex);
-		{ globals::refsWithAttachedLights.clear(); }
-	
 }
 
 void LightManager::ReinitializeEnchantmentLights(RE::Actor* player)
