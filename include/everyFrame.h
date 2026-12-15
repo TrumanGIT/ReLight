@@ -1265,15 +1265,18 @@ inline bool OneSecondPassed(const std::chrono::steady_clock::time_point& timerSt
 template <class T>
 static void DrawLightDebugSpheres(T& lights, RE::NiPoint3 playerPos, uint32_t configID)
 {
-
 	const int maxDistSq = globals::distanceForDrawDebugLines * globals::distanceForDrawDebugLines;
 
 	auto* api = DebugAPI_IMPL::DebugAPI::GetSingleton();
 	if (!api) return;
 
-	// white origin marker for the selected light
+	// white origin marker for the selected light (fixed size)
+	// DrawDebug merges any line whose endpoints are within 5 units of an existing line,
+	// so the marker uses only 8 segments per ring. With 8 segments the radius must stay above ~7.5
 	constexpr RE::NiColorA kOriginColor{ 1.0f, 1.0f, 1.0f, 1.0f };
-	constexpr float kOriginMarkerRadius = 4.0f;
+	constexpr float kOriginMarkerRadius = 15.0f;
+	constexpr int   kOriginSegments = 12;
+	constexpr float kTwoPi = 2.0f * std::numbers::pi_v<float>;
 
 	for (auto& light : lights) {
 		if (!light || !light->light) continue;
@@ -1294,10 +1297,23 @@ static void DrawLightDebugSpheres(T& lights, RE::NiPoint3 playerPos, uint32_t co
 		api->DrawCircle(worldPos, radius, RE::NiPoint3(RE::NI_HALF_PI, 0.0f, 0.0f), 1); // XZ
 		api->DrawCircle(worldPos, radius, RE::NiPoint3(0.0f, RE::NI_HALF_PI, 0.0f), 1); // YZ
 
-		// small white marker at the light origin
-		api->DrawCircle(worldPos, kOriginMarkerRadius, RE::NiPoint3(0.0f, 0.0f, 0.0f), 1, kOriginColor); // XY
-		api->DrawCircle(worldPos, kOriginMarkerRadius, RE::NiPoint3(RE::NI_HALF_PI, 0.0f, 0.0f), 1, kOriginColor); // XZ
-		api->DrawCircle(worldPos, kOriginMarkerRadius, RE::NiPoint3(0.0f, RE::NI_HALF_PI, 0.0f), 1, kOriginColor); // YZ
+		// small low-poly white sphere at the light origin
+		for (int plane = 0; plane < 3; ++plane) {
+			auto ringPoint = [&](int i) {
+				float a = kTwoPi * static_cast<float>(i) / kOriginSegments;
+				float c = std::cos(a) * kOriginMarkerRadius;
+				float s = std::sin(a) * kOriginMarkerRadius;
+				switch (plane) {
+				case 0:  return worldPos + RE::NiPoint3(c, s, 0.0f); // XY
+				case 1:  return worldPos + RE::NiPoint3(c, 0.0f, s); // XZ
+				default: return worldPos + RE::NiPoint3(0.0f, c, s); // YZ
+				}
+				};
+
+			for (int i = 0; i < kOriginSegments; ++i) {
+				api->DrawLineForMS(ringPoint(i), ringPoint(i + 1), 1, kOriginColor, 1.0f);
+			}
+		}
 	}
 }
 

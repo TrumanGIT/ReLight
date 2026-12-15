@@ -564,7 +564,7 @@ void __stdcall RenderLightEditorContents() {
 
                     ImGuiMCP::Dummy(ImGuiMCP::ImVec2(0, 5));
 
-                    ImGuiMCP::PushItemWidth(150.0f);
+                    ImGuiMCP::PushItemWidth(75.0f);
 
                     ImGuiMCP::Columns(2, nullptr, false);
 
