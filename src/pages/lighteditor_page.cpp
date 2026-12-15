@@ -1,9 +1,21 @@
+#include <algorithm>
+#include <initializer_list>
+
 #include "pages/lighteditor_page.h"
 #include "../ticker.h"
 #include "../everyframe.h"
 #include "../ini.h"
 
 using namespace UI;
+
+static void PushSliderWidthForLabels(std::initializer_list<const char*> labels)
+{
+    float widest = 0.0f;
+    for (const char* l : labels)
+        widest = std::max(widest, ImGuiMCP::CalcTextSize(l, nullptr, false, -1.0f).x);
+    float pad = ImGuiMCP::GetStyle()->ItemInnerSpacing.x + 4.0f;
+    ImGuiMCP::PushItemWidth(-(widest + pad));
+}
 
 bool didRefreshThisFrame = false;
 
@@ -591,13 +603,13 @@ void __stdcall RenderLightEditorContents() {
 
                     ImGuiMCP::Dummy(ImGuiMCP::ImVec2(0, 5));
 
-                    ImGuiMCP::PushItemWidth(75.0f);
-
                     ImGuiMCP::Columns(2, nullptr, false);
 
                     if (ImGuiMCP::BeginChild("BrightnessBox", ImGuiMCP::ImVec2(0, 200), true,
                         ImGuiMCP::ImGuiWindowFlags_NoScrollbar))
                     {
+                        PushSliderWidthForLabels({"Brightness", "Radius", "Cutoff (ISL)", "Size (ISL)"});
+
                         ImGuiMCP::PushStyleColor(ImGuiMCP::ImGuiCol_Text,
                             ImGuiMCP::ImVec4{ 1.0f, 0.85f, 0.4f, 1.0f });
                         FontAwesome::PushSolid();
@@ -691,6 +703,8 @@ void __stdcall RenderLightEditorContents() {
                                 }
                             }
                         }
+
+                        ImGuiMCP::PopItemWidth();
                     }
 
                     ImGuiMCP::EndChild(); // BrightnessBox
@@ -702,6 +716,8 @@ void __stdcall RenderLightEditorContents() {
                         true,
                         ImGuiMCP::ImGuiWindowFlags_NoScrollbar))
                     {
+                        PushSliderWidthForLabels({"Flicker Rate", "Flicker Intensity", "Movement"});
+
                         if (didRefreshThisFrame && config.flickersPerSecond != 0.0f) {
                             FontAwesome::PushSolid();
                             ImGuiMCP::PushStyleColor(
@@ -776,6 +792,7 @@ void __stdcall RenderLightEditorContents() {
 
                         ImGuiMCP::EndDisabled(); // (!isPluginWithFlicker)
 
+                        ImGuiMCP::PopItemWidth();
                     }
                     ImGuiMCP::EndChild(); // FlickerBox
 
@@ -796,6 +813,8 @@ void __stdcall RenderLightEditorContents() {
                         true,
                         ImGuiMCP::ImGuiWindowFlags_NoScrollbar))
                     {
+                        PushSliderWidthForLabels({"Position", "Rotation"});
+
                         ImGuiMCP::PushStyleColor(
                             ImGuiMCP::ImGuiCol_Text,
                             ImGuiMCP::ImVec4{ 1.0f, 0.85f, 0.4f, 1.0f });
@@ -906,6 +925,8 @@ void __stdcall RenderLightEditorContents() {
                                 }
                             }
                         }
+
+                        ImGuiMCP::PopItemWidth();
                     }
                     ImGuiMCP::EndChild(); // PositionBox
 
@@ -949,6 +970,8 @@ void __stdcall RenderLightEditorContents() {
                     if (ImGuiMCP::BeginChild("ColorBox", ImGuiMCP::ImVec2(0, boxSize), true,
                         ImGuiMCP::ImGuiWindowFlags_NoScrollbar))
                     {
+                        PushSliderWidthForLabels({"RGB"});
+
                         ImGuiMCP::PushStyleColor(ImGuiMCP::ImGuiCol_Text,
                             ImGuiMCP::ImVec4{ 1.0f, 0.85f, 0.4f, 1.0f });
                         ImGuiMCP::Text("%s Color (RGB)", palletIcon.c_str());
@@ -992,6 +1015,8 @@ void __stdcall RenderLightEditorContents() {
                             ImGuiMCP::Text("B: %.3f", lightData.diffuse.blue);
                             ImGuiMCP::EndTooltip();
                         }
+
+                        ImGuiMCP::PopItemWidth();
                     }
                     ImGuiMCP::EndChild(); // ColorBox
 
@@ -1079,13 +1104,11 @@ void __stdcall RenderLightEditorContents() {
 
                         ImGuiMCP::Separator();
 
-                        ImGuiMCP::ImVec2 avail = ImGuiMCP::GetContentRegionAvail();
-                        float halfWidth = avail.x * 0.3f;
-
                         ImGuiMCP::Columns(2, "NonRuntimeColumns", false);
 
                         ImGuiMCP::Spacing();
-                        ImGuiMCP::PushItemWidth(halfWidth);
+                        PushSliderWidthForLabels(
+                            {"Fall Off", "Depth Bias", "FOV", "Near Distance", "Is Shadow Light", "SpotLight"});
 
                         ImGuiMCP::SliderFloat("Fall Off", &config.falloff, 0.0f, 5.0f, "%.1f");
                         ImGuiMCP::SliderFloat("Depth Bias", &config.depthBias, 0.0f, 30.0f, "%.2f");
@@ -1143,6 +1166,8 @@ void __stdcall RenderLightEditorContents() {
                                 showEmittanceWindow
                             );
                         }
+
+                        ImGuiMCP::PopItemWidth();
                     }
                     ImGuiMCP::EndChild(); // NonRuntimeBox
 
