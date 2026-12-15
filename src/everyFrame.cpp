@@ -24,12 +24,6 @@ void PlayerCharacter_Update::thunk(RE::PlayerCharacter* player, float delta) {
 		return;
 	}
 
-	if (globals::secondAfterCellFullyLoaded.load()) {
-		// clear so ref can be reprocessed again. for mods like dynamic candles
-		std::lock_guard lock(globals::refsWithAttachedLightsMutex);
-		globals::refsWithAttachedLights.clear();
-	}
-
 	auto* ssNode = RE::BSShaderManager::State::GetSingleton().shadowSceneNode[0];
 	if (!ssNode) {
 		logger::warn("ShadowSceneNode[0] is null!");
