@@ -55,9 +55,9 @@ namespace raycast {
 	{
 		if (!world) return false;
 
-		bool hitLow = TESRayHitStatic(world, start + RE::NiPoint3(0, 0, 35.0f), end + RE::NiPoint3(0, 0, 35.0f));
-		bool hitMid = TESRayHitStatic(world, start + RE::NiPoint3(0, 0, 70.0f), end + RE::NiPoint3(0, 0, 70.0f));
-		bool hitHigh = TESRayHitStatic(world, start + RE::NiPoint3(0, 0, 105.0f), end + RE::NiPoint3(0, 0, 105.0f));
+		bool hitLow = TESRayHitStatic(world, start + RE::NiPoint3(0, 0, 0.0f), end + RE::NiPoint3(0, 0, 0.0f));
+		bool hitMid = TESRayHitStatic(world, start + RE::NiPoint3(0, 0, 35.0f), end + RE::NiPoint3(0, 0, 35.0f));
+		bool hitHigh = TESRayHitStatic(world, start + RE::NiPoint3(0, 0, 70.0f), end + RE::NiPoint3(0, 0, 70.0f));
 
 		logger::debug("Ray results: low {} mid {} high {}", hitLow, hitMid, hitHigh);
 		return hitLow && hitMid && hitHigh;

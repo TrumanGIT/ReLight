@@ -64,6 +64,16 @@ namespace ini {
 			continue;
 		}
 
+		// real INI section headers, e.g. [Refs Excluded Using in Game Menu]
+		if (line.front() == '[' && line.back() == ']')
+		{
+			if (line == "[Refs Excluded Using in Game Menu]")
+				section = refid;   // entries under this header are excluded refs
+
+			// never parse a header line as data
+			continue;
+		}
+
 		switch (section)
 		{
 		case lightEdid:
@@ -871,6 +881,6 @@ namespace ini {
 	 }
 
 	 globals::excludedRefFormIDs.erase(ref->GetFormID());
- }
+  }
 
 }
