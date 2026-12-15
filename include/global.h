@@ -138,11 +138,6 @@ namespace globals
 
     inline std::unordered_set<RE::FormID> baseFormsWithAttachedLights{};
 
-
-    inline std::mutex refsWithAttachedLightsMutex{};
-    inline std::unordered_set<RE::FormID> refsWithAttachedLights{};
-
-
     inline std::vector<std::string> enableByEditorID = {};
 
     inline std::vector<std::string> disableByEditorID = {};
