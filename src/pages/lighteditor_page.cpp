@@ -813,7 +813,7 @@ void __stdcall RenderLightEditorContents() {
                         true,
                         ImGuiMCP::ImGuiWindowFlags_NoScrollbar))
                     {
-                        PushSliderWidthForLabels({"Position", "Rotation"});
+                        PushSliderWidthForLabels({"XYZ", "Rot"});
 
                         ImGuiMCP::PushStyleColor(
                             ImGuiMCP::ImGuiCol_Text,
@@ -824,7 +824,7 @@ void __stdcall RenderLightEditorContents() {
                         ImGuiMCP::Separator();
 
                         if (ImGuiMCP::SliderFloat3(
-                            "Position",
+                            "XYZ",
                             &config.position[0],
                             -sliderRange, sliderRange, "%.3f")) {
 
@@ -878,7 +878,7 @@ void __stdcall RenderLightEditorContents() {
                         if (isSpotLight)
                         {
                             if (ImGuiMCP::SliderFloat3(
-                                "Rotation",
+                                "Rot",
                                 &config.rotation[0],
                                 -180.0f,
                                 180.0f,
@@ -970,7 +970,16 @@ void __stdcall RenderLightEditorContents() {
                     if (ImGuiMCP::BeginChild("ColorBox", ImGuiMCP::ImVec2(0, boxSize), true,
                         ImGuiMCP::ImGuiWindowFlags_NoScrollbar))
                     {
-                        PushSliderWidthForLabels({"RGB"});
+                        // RGB slider fills the box but leaves room for: label "RGB" + gap + color swatch button
+                        const float swatchSize = ImGuiMCP::GetFrameHeight();
+                        {
+                            auto* style = ImGuiMCP::GetStyle();
+                            const float rgbLabelWidth = ImGuiMCP::CalcTextSize("RGB", nullptr, false, -1.0f).x;
+                            const float reserve = style->ItemInnerSpacing.x + rgbLabelWidth   // label after slider
+                                + style->ItemSpacing.x + swatchSize            // SameLine gap + swatch
+                                + 4.0f;                                        // small safety margin
+                            ImGuiMCP::PushItemWidth(-reserve);
+                        }
 
                         ImGuiMCP::PushStyleColor(ImGuiMCP::ImGuiCol_Text,
                             ImGuiMCP::ImVec4{ 1.0f, 0.85f, 0.4f, 1.0f });
@@ -989,7 +998,6 @@ void __stdcall RenderLightEditorContents() {
                             ApplyRuntimeColor(runtimeColor);
                         }
 
-                        float colorPickerButtonHeight = ImGuiMCP::GetFrameHeight();
                         ImGuiMCP::SameLine();
                         if (ImGuiMCP::ColorButton(
                             "##ColorPreview",
@@ -999,9 +1007,7 @@ void __stdcall RenderLightEditorContents() {
                                 config.diffuseColor[2] / 255.0f,
                                 1.0f),
                             ImGuiMCP::ImGuiColorEditFlags_NoTooltip,
-                            ImGuiMCP::ImVec2(
-                                colorPickerButtonHeight,
-                                colorPickerButtonHeight)))
+                            ImGuiMCP::ImVec2(swatchSize, swatchSize)))
                         {
                             colorPickerOpen = true;
                         }
@@ -1104,18 +1110,37 @@ void __stdcall RenderLightEditorContents() {
 
                         ImGuiMCP::Separator();
 
+                        // measure before Columns() so we get the full box width
+                        const float boxWidth = ImGuiMCP::GetContentRegionAvail().x;
+
                         ImGuiMCP::Columns(2, "NonRuntimeColumns", false);
 
                         ImGuiMCP::Spacing();
-                        PushSliderWidthForLabels(
-                            {"Fall Off", "Depth Bias", "FOV", "Near Distance", "Is Shadow Light", "SpotLight"});
 
+                        // one fixed width for every slider in both columns.
+                        // Set per slider with SetNextItemWidth, because NextColumn() resets any PushItemWidth.
+                        float sliderWidth = 40.0f;
+                        {
+                            auto* style = ImGuiMCP::GetStyle();
+                            float widestLabel = 0.0f;
+                            for (const char* l : { "Fall Off", "Depth Bias", "FOV", "Near Distance" })   // sliders only, no checkboxes
+                                widestLabel = std::max(widestLabel, ImGuiMCP::CalcTextSize(l, nullptr, false, -1.0f).x);
+
+                            const float columnWidth = boxWidth * 0.5f;
+                            sliderWidth = std::max(40.0f,
+                                columnWidth - widestLabel - style->ItemInnerSpacing.x - style->ItemSpacing.x * 2.0f);
+                        }
+
+                        ImGuiMCP::SetNextItemWidth(sliderWidth);
                         ImGuiMCP::SliderFloat("Fall Off", &config.falloff, 0.0f, 5.0f, "%.1f");
+
+                        ImGuiMCP::SetNextItemWidth(sliderWidth);
                         ImGuiMCP::SliderFloat("Depth Bias", &config.depthBias, 0.0f, 30.0f, "%.2f");
                         if (ImGuiMCP::IsItemHovered()) {
                             ImGuiMCP::SetTooltip("Affect shadow quality");
                         }
 
+                        ImGuiMCP::SetNextItemWidth(sliderWidth);
                         ImGuiMCP::SliderFloat("FOV", &config.fov, 0.0f, 90.0f, "%.2f");
                         if (ImGuiMCP::IsItemHovered()) {
                             ImGuiMCP::SetTooltip("For Spotlights");
@@ -1123,6 +1148,7 @@ void __stdcall RenderLightEditorContents() {
 
                         ImGuiMCP::NextColumn();
 
+                        ImGuiMCP::SetNextItemWidth(sliderWidth);
                         ImGuiMCP::SliderFloat("Near Distance", &config.nearDistance, 0.0f, 5.0f, "%.2f");
 
                         if (!config.isPluginLight) {
@@ -1167,7 +1193,7 @@ void __stdcall RenderLightEditorContents() {
                             );
                         }
 
-                        ImGuiMCP::PopItemWidth();
+                        ImGuiMCP::Columns(1);   // close the columns (replaces the old PopItemWidth)
                     }
                     ImGuiMCP::EndChild(); // NonRuntimeBox
 

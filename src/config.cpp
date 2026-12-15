@@ -47,13 +47,13 @@ else { \
 			std::uint32_t parsedID = std::stoul(formIDStr, nullptr, 16);
 			const bool isLightPlugin = formIDStr.length() <= 3;
 
-			const auto* dataHandler = RE::TESDataHandler::GetSingleton();
+			 auto* dataHandler = RE::TESDataHandler::GetSingleton();
 			if (!dataHandler) {
 				logger::warn("TESDataHandler was null while resolving '{}'", id);
 				return 0;
 			}
 
-			const RE::TESFile* file = forms::ResolveTESFileWithFallback(dataHandler, modName, isLightPlugin, isPluginLight);
+	const	RE::TESFile* file = forms::ResolveTESFileWithFallback(dataHandler, modName, isLightPlugin, isPluginLight);
 			if (!file) {
 				logger::warn("Invalid mod name '{}' while resolving '{}'", modName, id);
 				return 0;
@@ -254,7 +254,7 @@ bool loadConfiguration(LightConfig& config, const json& data) {
 
 		if (config.isPluginLight) {
 			// old saves named plugin lights with the internal config counter; rebuild from real form IDs
-			if (auto rebuiltName = RebuildPluginLightMenuName(config, data)) {
+			if (auto rebuiltName = RebuildPluginLightMenuName(config, data); !rebuiltName.empty()) {
 				config.menuName = rebuiltName;
 			}
 		}
