@@ -130,13 +130,6 @@ RE::NiAVObject* TESObjectREFRLoad3D::thunk(RE::TESObjectREFR* a_this, bool a_bac
 
     RE::FormID refFormID = a_this->GetFormID();
 
-    // ref already has a light placed
-    {
-        std::lock_guard lock(globals::refsWithAttachedLightsMutex);
-        if (globals::refsWithAttachedLights.count(refFormID) > 0)
-            return niAVObject;
-    }
-
     // calling asNode crashed on some dyndolod references for a user so netimmersive cast instead
     auto a_root = netimmerse_cast<RE::NiNode*>(niAVObject);
     if (!a_root) {
@@ -610,6 +603,7 @@ namespace ReferenceEffect
 
         const std::string_view name = root->name.c_str();
 
+		//this means the weapon is place in the world and not equipped
         if (!name.starts_with("Weapon")) {
             const auto base = ref->GetBaseObject();
 
@@ -618,7 +612,7 @@ namespace ReferenceEffect
             }
 
             const auto formID = base->GetFormID();
-
+			// some weapons like dawnbreaker and chillrend that I thought should emiit light  24/7
             if (formID != 0x000F8313 &&
                 formID != 0x000F8314 &&
                 formID != 0x000F8315 &&
