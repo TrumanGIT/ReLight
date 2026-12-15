@@ -36,10 +36,7 @@ void __stdcall RenderLightMergeMenu() {
 
         ImGuiMCP::SameLine();
 
-        ImGuiMCP::Text("(This only works with relight lights that use relight flags)");
-
         ImGuiMCP::Spacing();
-
 
         ImGuiMCP::ImVec2 avail = ImGuiMCP::GetContentRegionAvail();
 
@@ -70,6 +67,13 @@ void __stdcall RenderLightMergeMenu() {
             ImGuiMCP::EndTooltip();
         }
 
+        if (ImGuiMCP::Checkbox("Merge Vanilla / Other Mod Lights", &globals::mergeNonRelightLights)) {
+        }
+
+        if (ImGuiMCP::IsItemHovered()) {
+            ImGuiMCP::SetTooltip("When off, only ReLight lights are merged with each other.\nVanilla and other mods' lights are left untouched.\nTakes effect on the next cell load.");
+        }
+
         ImGuiMCP::SliderInt("Max lights to merge", &globals::lightMergeMaxLights, 0, 25);
 
         if (ImGuiMCP::IsItemHovered()) {
@@ -87,15 +91,15 @@ void __stdcall RenderLightMergeMenu() {
         if (ImGuiMCP::IsItemHovered()) {
             ImGuiMCP::SetTooltip("Used for configs with the IncreasedMergeDistance flag");
         }
+
+        ImGuiMCP::NextColumn();
+        ImGuiMCP::PushItemWidth(colWidth);
+
         ImGuiMCP::SliderFloat("Merge distance shadow light", &globals::shadowLightMergeDistance, 0, 300);
 
         if (ImGuiMCP::IsItemHovered()) {
             ImGuiMCP::SetTooltip("Don't turn this down its for fire meshes stacked on top of each other");
         }
-
-        ImGuiMCP::NextColumn();
-        ImGuiMCP::PushItemWidth(colWidth);
-
 
         ImGuiMCP::SliderFloat("Z distance allowed to merge", &globals::fMaxZDiffToMerge, 0, 300);
 

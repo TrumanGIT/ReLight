@@ -309,6 +309,12 @@ namespace ini {
 			continue;
 		}
 
+		if (key == "merge non relight lights") {
+			globals::mergeNonRelightLights = value == "true";
+			logger::info("merge Non Relight Lights = {}", globals::mergeNonRelightLights);
+			continue;
+		}
+
 		if (key == "enabledebugbulbs") {
 			globals::enableDebugLightBulbs = value == "true";
 			logger::info("enableDebugLightBulbs = {}", globals::enableDebugLightBulbs);
@@ -556,6 +562,7 @@ namespace ini {
 	outFile << "loggingLevel=" << globals::loggingLevel << "\n";
 	outFile << "\n; Light merge settings\n\n";
 	outFile << "enableLightMerging=" << (globals::enableLightMerging ? "true" : "false") << "\n";
+	outFile << "merge Non Relight Lights=" << (globals::mergeNonRelightLights ? "true" : "false") << "\n";
 	outFile << "light merge distance=" << globals::lightMergeDistance << "\n";
 	outFile << "enableShadowLightMerging=" << (globals::enableShadowLightMerging ? "true" : "false") << "\n";
 	outFile << "shadow light merge distance=" << globals::shadowLightMergeDistance << "\n";
