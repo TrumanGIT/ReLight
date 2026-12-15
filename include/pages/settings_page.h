@@ -125,13 +125,5 @@ inline void debugLogAllLights() {
 
 		}
 	}
-
-	logger::debug("printing all refs in attached lights set");
-	for (const auto formID : globals::refsWithAttachedLights) {
-
-
-		logger::debug("ref {:08X}", formID);
-
-	}
 }
 
