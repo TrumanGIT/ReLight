@@ -870,14 +870,14 @@ struct ActiveLightSelection {
 };
 
 inline ActiveLightSelection ResolveActiveSelection(
-    std::vector<RE::NiPointer<RE::BSLight>>& relightLights, int& relightSelectedIndex,
-    std::vector<RE::NiPointer<RE::BSLight>>& pluginLights, int& pluginSelectedIndex)
+    std::vector<RE::NiPointer<RE::BSLight>>& relights, int& relightSelectedIndex,
+    std::vector<RE::NiPointer<RE::BSLight>>& otherLights, int& pluginSelectedIndex)
 {
     if (relightSelectedIndex >= 0 && relightSelectedIndex < (int)relightLights.size())
-        return { &relightLights, &relightSelectedIndex };
+        return { &relights, &relightSelectedIndex };
 
     if (pluginSelectedIndex >= 0 && pluginSelectedIndex < (int)pluginLights.size())
-        return { &pluginLights, &pluginSelectedIndex };
+        return { &otherLights, &pluginSelectedIndex };
 
     return {};
 }
