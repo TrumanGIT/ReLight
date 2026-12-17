@@ -37,6 +37,23 @@ namespace UI {
 
     void OnMenuEvent(SKSEMenuFramework::Model::EventType eventType)
     {
+
+void OnMenuEvent(SKSEMenuFramework::Model::EventType eventType)
+{
+    // While the standalone editor is up the main panel is hidden, so the framework treats its
+    // toggle key as "open". Use that open event as the close key for the editor instead.
+    if (eventType == SKSEMenuFramework::Model::EventType::kOpenMenu) {
+        if (lightEditorWindow && lightEditorWindow->IsOpen.exchange(false)) {
+            // hide the panel again before it renders, otherwise the launcher reopens the editor
+            if (auto* main = SKSEMenuFramework::GetMainWindow())
+                main->IsOpen.store(false);
+
+            // same cleanup as closing the editor with its X button
+            globals::skseMenuClosed.store(true);
+        }
+        return;
+    }
+
         if (eventType == SKSEMenuFramework::Model::EventType::kCloseMenu) {
             // Don't run the menu-close cleanup while the standalone editor window is still open.
             if (!lightEditorWindow || !lightEditorWindow->IsOpen.load()) {
