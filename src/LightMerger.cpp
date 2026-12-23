@@ -78,7 +78,7 @@ namespace {
 
         return true;
     }
-
+     
     // vanilla and other mod lights already in the scene that belong to refs in this cell
     void GatherForeignLights(RE::TESObjectCELL* cell, std::vector<Candidate>& out)
     {

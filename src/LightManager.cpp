@@ -621,143 +621,141 @@ void LightManager::ReinitializeEnchantmentLights(RE::Actor* player)
 
 void LightManager::finalizeMerge(PendingMerge& p, const std::vector<RE::NiPoint3>& otherPositions) {
 
-	const auto light = p.light.get(); 
+	const auto light = p.light.get();
 
-	 if (!light) return; 
+	if (!light) return;
 
 	const auto refA = p.refA.get();
-	 if (!refA) return;
+	if (!refA) return;
 
-	 LightData::setNiPointLightDataFromCfg(p.light.get(), p.winningConfig, refA->GetScale());
+	LightData::setNiPointLightDataFromCfg(p.light.get(), p.winningConfig, refA->GetScale());
 
-	 p.light->name = "RL" + p.refALightName;
+	p.light->name = "RL" + p.refALightName;
 
-	 if (globals::enableDebugLightBulbs) {
-		 AttachDebugMarker(p.refARoot, light);
-	 }
+	if (globals::enableDebugLightBulbs) {
+		AttachDebugMarker(p.refARoot, light);
+	}
 
-	 // no merges so just attach as is
-	 if (otherPositions.empty()) {
-		 LightManager::attachNiPointLightToShadowSceneNode(p.light.get(), p.winningConfig, refA.get());
-		 return;
-	 }
+	// no merges so just attach as is
+	if (otherPositions.empty()) {
+		LightManager::attachNiPointLightToShadowSceneNode(p.light.get(), p.winningConfig, refA.get());
+		return;
+	}
 
-		 // light world positions: this light first, then every light merged into it.
-		 // these are the actual flame / attach points, not the refs origins
-		 std::vector<RE::NiPoint3> positions;
-		 positions.reserve(otherPositions.size() + 1);
+	auto* parent = p.light->parent;
 
-		 positions.push_back(p.light->world.translate);
-		 positions.insert(positions.end(), otherPositions.begin(), otherPositions.end());
+	if (!parent) {
+		logger::warn("light parent was null cant finish merging light");
+		return;
+	}
 
-		 const int mergeCount = static_cast<int>(positions.size());  // includes this light
+	// light world positions: this light first, then every light merged into it.
+	// these are the actual flame / attach points, not the refs origins
+	std::vector<RE::NiPoint3> positions;
+	positions.reserve(otherPositions.size() + 1);
 
+	positions.push_back(p.light->world.translate);
+	positions.insert(positions.end(), otherPositions.begin(), otherPositions.end());
 
-		// bool isFire = p.winningConfig.flags & static_cast<uint32_t>(LIGHT_FLAGS::kFire); 
+	const int mergeCount = static_cast<int>(positions.size());  // includes this light
 
+	// place the merged light so the farthest member is as close as possible: the midpoint of the
+	// two members farthest apart (xy). exact for 2 lights and rows of candles, close for small clumps.
+	// the old geometric median ignored outliers by design, so a far candle ended up outside the light.
+	size_t farA = 0, farB = 0;
+	float farthestSq = -1.0f;
 
-		 RE::NiPoint3 worldMid{};
-		 float sumX = 0, sumY = 0;
-		 for (const auto& pos : positions) { sumX += pos.x; sumY += pos.y; }
-		 worldMid.x = sumX / positions.size();
-		 worldMid.y = sumY / positions.size();
-		 worldMid.z = positions[0].z;
-		 // how far the outermost merged light is from the new merged position
-		 float spread = 0.0f;
-		 for (const auto& pos : positions) {
-			 spread = std::max(spread, worldMid.GetDistance(pos));
-		 }
+	for (size_t i = 0; i < positions.size(); ++i) {
+		for (size_t j = i + 1; j < positions.size(); ++j) {
+			const float dx = positions[i].x - positions[j].x;
+			const float dy = positions[i].y - positions[j].y;
+			const float distSq = dx * dx + dy * dy;
 
-		 // near duplicate meshes stacked on each other (fxfirewithembers + its lgo variant) get no boost,
-		 // otherwise those cases are hard for users to configure
-		 if (spread > 25.0f) {
+			if (distSq > farthestSq) {
+				farthestSq = distSq;
+				farA = i;
+				farB = j;
+			}
+		}
+	}
 
-			 // fade: diminishing bonus. the first merge adds the most, every next merge adds
-			 // lightMergeDecay times the previous bonus. approaches lightFadeMax, never passes it.
-			 const float r = std::clamp(globals::lightMergeDecay, 0.0f, 0.99f);
-			 const float fadeMultiplier =
-				 1.0f + (globals::lightFadeMax - 1.0f) * (1.0f - std::pow(r, static_cast<float>(mergeCount - 1)));
+	RE::NiPoint3 worldMid{
+		(positions[farA].x + positions[farB].x) * 0.5f,
+		(positions[farA].y + positions[farB].y) * 0.5f,
+		positions[0].z  // keep the survivor's own flame height
+	};
 
-			 p.light->fade *= fadeMultiplier;
+	// distance from the FINAL merged position to the farthest member, so the radius boost
+	// matches where the light actually ends up. flat distance, height is the survivor's anyway
+	float spread = 0.0f;
+	for (const auto& pos : positions) {
+		const float dx = worldMid.x - pos.x;
+		const float dy = worldMid.y - pos.y;
+		spread = std::max(spread, std::sqrt(dx * dx + dy * dy));
+	}
 
-			 // radius: the light moved to the median, so add back the distance to the outermost member
-			 // so it still reaches as far past it as before. capped by lightRadiusMax.
-			 // only x and y are the radius, z holds the spot light fov and must not be scaled
-			 const float baseRadius = p.light->radius.x;
-			 const float newRadius = std::min(baseRadius + spread, baseRadius * globals::lightRadiusMax);
+	// near duplicate meshes stacked on each other (fxfirewithembers + its lgo variant) get no boost,
+	// otherwise those cases are hard for users to configure
+	if (spread > 25.0f) {
 
-			 p.light->radius.x = newRadius;
-			 p.light->radius.y = newRadius;
+		// fade: diminishing bonus. the first merge adds the most, every next merge adds
+		// lightMergeDecay times the previous bonus. approaches lightFadeMax, never passes it.
+		const float r = std::clamp(globals::lightMergeDecay, 0.0f, 0.99f);
+		const float fadeMultiplier =
+			1.0f + (globals::lightFadeMax - 1.0f) * (1.0f - std::pow(r, static_cast<float>(mergeCount - 1)));
 
-			 logger::debug("[LightMerge] {} lights, spread {:.1f}, fade x{:.2f}, radius {:.1f} -> {:.1f}",
-				  mergeCount, spread, fadeMultiplier, baseRadius, newRadius);
-		 }
+		p.light->fade *= fadeMultiplier;
 
+		// radius: add back the distance to the farthest member so the light still reaches as far
+		// past it as the original did. capped by lightRadiusMax.
+		// only x and y are the radius, z holds the spot light fov and must not be scaled
+		const float baseRadius = p.light->radius.x;
+		const float newRadius = std::min(baseRadius + spread, baseRadius * globals::lightRadiusMax);
 
-		 // iterate toward  median
-		 for (int iter = 0; iter < 20; iter++) {
-			 float numX = 0, numY = 0, denom = 0;
-			 for (const auto& pos : positions) {
-				 float dx = worldMid.x - pos.x;
-				 float dy = worldMid.y - pos.y;
-				 float dist = std::sqrt(dx * dx + dy * dy);
-				 if (dist < 0.001f) continue; // skip if basically at this point
-				 float w = 1.0f / dist;
-				 numX += pos.x * w;
-				 numY += pos.y * w;
-				 denom += w;
-			 }
-			 if (denom < 0.001f) break;
-			 worldMid.x = numX / denom;
-			 worldMid.y = numY / denom;
-		 }
+		p.light->radius.x = newRadius;
+		p.light->radius.y = newRadius;
 
-		 auto* parent = p.light->parent; 
+		logger::debug("[LightMerge] {} lights, spread {:.1f}, fade x{:.2f}, radius {:.1f} -> {:.1f}",
+			mergeCount, spread, fadeMultiplier, baseRadius, newRadius);
+	}
 
-		 if (!parent) {
-			 logger::warn("light parent was null cant finish merging light"); 
-			 return; 
-		 }
+	// worldMid.z is already this light's own world height, so no local z offset gets added back
+	RE::NiTransform invTransform = parent->world.Invert();
+	RE::NiPoint3 localMid = invTransform * worldMid;
 
-		 // worldMid.z is already this light's own world height, so no local z offset gets added back
-		 RE::NiTransform invTransform = parent->world.Invert();
-		 RE::NiPoint3 localMid = invTransform * worldMid;
+	logger::debug(
+		"[LightMerge:BEFORE] '{}' on ref {:08X} merging {} lights\n"
+		"  local.translate {}",
+		p.light->name.c_str(), refA->GetFormID(), mergeCount,
+		p.light->local.translate
+	);
 
-		 logger::debug(
-			 "[LightMerge:BEFORE] '{}' on ref {:08X} merging {} lights\n"
-			 "  local.translate {}",
-			 p.light->name.c_str(), refA->GetFormID(), mergeCount,
-			 p.light->local.translate
-		 );
+	p.light->local.translate = localMid;
 
-		 p.light->local.translate = localMid;
+	// used to store merged lights position, needed for flicker calcs, all 3 fields unused by ni lights so its perfect
+	p.light->worldBound.center = localMid;
 
-		 // used to store merged lights position, needed for flicker calcs, all 3 fields unused by ni lights so its perfect
-		 p.light->worldBound.center = localMid; 
+	RE::NiUpdateData updateData{};
+	updateData.time = 0.0f;
+	updateData.flags = RE::NiUpdateData::Flag::kDirty;
+	parent->UpdateTransformAndBounds(updateData);
 
-			 RE::NiUpdateData updateData{};
-			 updateData.time = 0.0f;
-			 updateData.flags = RE::NiUpdateData::Flag::kDirty;
-			 parent->UpdateTransformAndBounds(updateData);
+	logger::debug(
+		"[LightMerge:AFTER] '{}' on ref {:08X} merged {} lights\n"
+		"  radius {}\n"
+		"  fade {}\n"
+		"  local.translate {}",
+		p.light->name.c_str(), refA->GetFormID(), mergeCount,
+		p.light->radius,
+		p.light->fade,
+		p.light->local.translate
+	);
 
+	LightManager::attachNiPointLightToShadowSceneNode(p.light.get(), p.winningConfig, refA.get());
 
-		logger::debug(
-			 "[LightMerge:AFTER] '{}' on ref {:08X} merged {} lights\n"
-			 "  radius {}\n"
-			 "  fade {}\n"
-			 "  local.translate {}",
-			 p.light->name.c_str(), refA->GetFormID(), mergeCount,
-			 p.light->radius,
-			 p.light->fade,
-			 p.light->local.translate
-		);
-
-	 LightManager::attachNiPointLightToShadowSceneNode(p.light.get(), p.winningConfig, refA.get());
-
-	 // light flicker prevention blocks newly spawned torch and candle lights from activators.
-	 // this should help
-
-	 LightData::InvalidateTriLightCacheForActivator(refA.get());
+	// light flicker prevention blocks newly spawned torch and candle lights from activators.
+	// this should help
+	LightData::InvalidateTriLightCacheForActivator(refA.get());
 }
 
 void LightManager::AttachDebugMarker(RE::NiNode* a_node, RE::NiLight* light)
