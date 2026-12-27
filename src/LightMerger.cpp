@@ -150,21 +150,17 @@ namespace {
 
     void ResolveCluster(std::vector<Candidate>& cands, const std::vector<size_t>& cluster, RE::ShadowSceneNode* ssNode, bool& removedForeign)
     {
-        // pick the survivor. prefer a light ReLight owns (we can move it and scale it),
-        // the largest radius config wins. otherwise keep the brightest foreign light in place.
-        size_t survivor = cluster.front();
-        bool haveOwned = false;
+        // shadow always beats non shadow, then relight owned beats foreign, then the largest
+        // owned radius or the brightest foreign light wins
+        auto isBetter = [](const Candidate& a, const Candidate& b) {
+            if (a.shadow != b.shadow) return a.shadow;
+            if (a.owned != b.owned) return a.owned;
+            if (a.owned) return a.cfg.radius > b.cfg.radius;
+            return a.light->fade > b.light->fade;
+        };
 
-        for (auto idx : cluster) {
-            const auto& c = cands[idx];
-            if (c.owned) {
-                if (!haveOwned || c.cfg.radius > cands[survivor].cfg.radius) survivor = idx;
-                haveOwned = true;
-            }
-            else if (!haveOwned && c.light->fade > cands[survivor].light->fade) {
-                survivor = idx;
-            }
-        }
+        size_t survivor = cluster.front();
+        for (auto idx : cluster) if (isBetter(cands[idx], cands[survivor])) survivor = idx;
 
         std::vector<RE::NiPoint3> others;
         for (auto idx : cluster) {
@@ -185,18 +181,27 @@ namespace {
         auto& s = cands[survivor];
 
         if (s.owned) {
+            // boost the survivor radius to the largest owned member's radius, on a copy so
+            // the stored config is never modified
+            LightConfig winningCfg = s.cfg;
+            for (auto idx : cluster) {
+                const auto& c = cands[idx];
+                if (c.owned && c.cfg.radius > winningCfg.radius) winningCfg.radius = c.cfg.radius;
+            }
+
             // finalizeMerge moves the light to the geometric median of all members, scales fade
             // and radius by member count and adds it to the ShadowSceneNode
             LightManager::PendingMerge p;
-            if (FillPendingForSurvivor(p, s.light, s.cfg)) {
+            if (FillPendingForSurvivor(p, s.light, winningCfg)) {
                 LightManager::finalizeMerge(p, others);
             }
         }
         // a foreign survivor stays exactly where the engine put it, its fade gets reset by the
         // vanilla flicker update anyway so we dont scale it
 
-        logger::debug("[LightMerge] merged {} lights, survivor {} ({})",
-            cluster.size(), s.light->name.c_str(), s.owned ? "relight" : "foreign");
+        logger::debug("[LightMerge] merged {} lights, survivor {} ({}, {} shadow)",
+            cluster.size(), s.light->name.c_str(), s.owned ? "relight" : "foreign",
+            s.shadow ? "shadow" : "non-shadow");
     }
 
     void MergeLights(std::vector<DeferredLight>&& deferred, RE::TESObjectCELL* cell)
@@ -240,9 +245,6 @@ namespace {
                 if (used[j]) continue;
                 const auto& other = cands[j];
 
-                // shadow lights only merge with shadow lights, keeps the shadow budget sane
-                if (seed.shadow != other.shadow) continue;
-
                 // compare against the seed only so A~B~C chains cant drift in color
                 if (!ColorsMatch(seed.color, other.color)) continue;
 
@@ -250,7 +252,7 @@ namespace {
 
                 const float maxDist = increased
                     ? globals::lightMergeSeekingDistance
-                    : (seed.shadow ? globals::shadowLightMergeDistance : globals::lightMergeDistance);
+                    : ((seed.shadow || other.shadow) ? globals::shadowLightMergeDistance : globals::lightMergeDistance);
 
                 const float maxZ = increased ? globals::fMaxZDiffToMergeIncreased : globals::fMaxZDiffToMerge;
 
