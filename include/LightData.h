@@ -141,5 +141,7 @@ struct LightData {
 
 	static bool HasRelightFlag(uint32_t flags, RELIGHT_FLAGS flag);
 
+	static bool IsSpotOrHemiLight(const LightConfig& cfg);
+
 
 }; 

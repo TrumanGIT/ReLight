@@ -106,10 +106,16 @@ namespace {
                 auto& lrt = pt->GetLightRuntimeData();
                 if (auto it = LightData::configIDToJsonCfg.find(lrt.unk138); it != LightData::configIDToJsonCfg.end()) {
                     if (LightData::HasRelightFlag(it->second.flags, RELIGHT_FLAGS::kNoMerging)) continue;
+                    if (LightData::IsSpotOrHemiLight(it->second)) continue;
                 }
 
                 auto* ref = FindOwnerRef(pt);
                 if (!IsMergeableForeignRef(ref) || ref->GetParentCell() != cell) continue;
+                
+                if (auto* ligh = ref->GetBaseObject()->As<RE::TESObjectLIGH>();
+                    ligh && ligh->data.flags.any(RE::TES_LIGHT_FLAGS::kSpotlight, RE::TES_LIGHT_FLAGS::kSpotShadow, RE::TES_LIGHT_FLAGS::kHemiShadow)) {
+                    continue;
+                }
 
                 Candidate c;
                 c.light = RE::NiPointer<RE::NiPointLight>(pt);
@@ -318,6 +324,10 @@ namespace LightMerger {
 
         // fill in color now so clustering can compare diffuse values directly
         LightData::setNiPointLightDataFromCfg(light, cfg, ref->GetScale());
+        if (LightData::IsSpotOrHemiLight(cfg)) {
+            AttachUnmergedWithRef(ref, root, light, cfg);
+            return;
+        }
         // no "RL" name until finalizeMerge: reinitializeLightsWithinRange re adds any RL light it
         // finds on a mesh, which would add parked lights early and survivors twice
 

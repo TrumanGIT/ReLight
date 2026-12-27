@@ -111,13 +111,9 @@ void LightData::setNiPointLightPos(RE::NiLight* niPointLight, const LightConfig&
 		niPointLight->local.translate.z = cfg.position[2];
 	}
 
-	bool isSpotlight = LightData::HasRelightFlag(cfg.flags, RELIGHT_FLAGS::kSpotLight) ||
-		(cfg.flags & static_cast<std::uint32_t>(RE::TES_LIGHT_FLAGS::kSpotlight)) ||
-		(cfg.flags & static_cast<std::uint32_t>(RE::TES_LIGHT_FLAGS::kSpotShadow));
+	bool isSpotOrHemi = LightData::IsSpotOrHemiLight(cfg);
 
-
-
-	if (isSpotlight) {
+	if (isSpotOrHemi) {
 		RE::NiPoint3 angles;
 		angles.x = RE::deg_to_rad(cfg.rotation[0]);
 		angles.y = RE::deg_to_rad(cfg.rotation[1]);
