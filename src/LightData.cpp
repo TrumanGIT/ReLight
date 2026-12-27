@@ -186,7 +186,10 @@ void LightData::setNiPointLightDataFromCfg(RE::NiLight* niPointLight, const Ligh
 
 	auto mult = cfg.isPluginLight ? globals::vanillaBrightnessModifier : globals::brightnessModifier; 
 
-	data.fade = cfg.brightness * scale * mult; 
+	data.fade = cfg.brightness * scale * mult;
+	// merge boost lives on worldBound.radius (set in finalizeMerge); reset it so a
+	// later update never inherits a stale boost
+	niPointLight->worldBound.radius = 1.0f;
 
 	data.radius = getNiPointLightRadius(cfg, scale);
 

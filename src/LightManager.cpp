@@ -705,6 +705,7 @@ void LightManager::finalizeMerge(PendingMerge& p, const std::vector<RE::NiPoint3
 			1.0f + (globals::lightFadeMax - 1.0f) * (1.0f - std::pow(r, static_cast<float>(mergeCount - 1)));
 
 		p.light->fade *= fadeMultiplier;
+		p.light->worldBound.radius = fadeMultiplier;
 
 		// radius: add back the distance to the farthest member so the light still reaches as far
 		// past it as the original did. capped by lightRadiusMax.
