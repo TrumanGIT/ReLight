@@ -13,9 +13,6 @@ namespace {
     // diffuse channels within 3 of each other on the 0-255 scale
     constexpr float kColorTolerance = 3.0f / 255.0f;
 
-    // late lights merge once their cell has had no new lights for this long
-    constexpr auto kLateQuietPeriod = std::chrono::milliseconds(500);
-
     // if a cell never fires its loaded event, attach its lights unmerged after this long
     constexpr auto kFallbackTimeout = std::chrono::seconds(10);
 
@@ -28,7 +25,6 @@ namespace {
     struct CellBucket {
         std::vector<DeferredLight> lights;
         Clock::time_point firstQueued;
-        Clock::time_point lastQueued;
     };
 
     std::mutex g_mutex;
@@ -203,7 +199,7 @@ namespace {
             cluster.size(), s.light->name.c_str(), s.owned ? "relight" : "foreign");
     }
 
-    void MergeLights(std::vector<DeferredLight>&& deferred, RE::TESObjectCELL* cell, bool includeForeign)
+    void MergeLights(std::vector<DeferredLight>&& deferred, RE::TESObjectCELL* cell)
     {
         std::vector<Candidate> cands;
         cands.reserve(deferred.size());
@@ -224,7 +220,7 @@ namespace {
 
         if (cands.empty()) return;
 
-        if (includeForeign) GatherForeignLights(cell, cands);
+        GatherForeignLights(cell, cands);
 
         auto* world = cell ? cell->GetbhkWorld() : nullptr;
         auto* ssNode = RE::BSShaderManager::State::GetSingleton().shadowSceneNode[0];
@@ -318,15 +314,22 @@ namespace LightMerger {
         const auto cellID = cell->GetFormID();
         const auto now = Clock::now();
 
-        std::scoped_lock lock(g_mutex);
+        {
+            std::scoped_lock lock(g_mutex);
 
-        // a cell that is loading again (not attached yet) must wait for its event again
-        if (!cell->IsAttached()) g_firedCells.erase(cellID);
+            // a cell that is loading again (not attached yet) must wait for its event again
+            if (!cell->IsAttached()) g_firedCells.erase(cellID);
 
-        auto& bucket = g_deferred[cellID];
-        if (bucket.lights.empty()) bucket.firstQueued = now;
-        bucket.lastQueued = now;
-        bucket.lights.push_back({ RE::NiPointer<RE::NiPointLight>(light), cfg });
+            if (!g_firedCells.contains(cellID)) {
+                auto& bucket = g_deferred[cellID];
+                if (bucket.lights.empty()) bucket.firstQueued = now;
+                bucket.lights.push_back({ RE::NiPointer<RE::NiPointLight>(light), cfg });
+                return;
+            }
+        }
+
+        // cell already merged: lights that pop in afterwards just attach unmerged
+        AttachUnmerged(RE::NiPointer<RE::NiPointLight>(light), cfg);
     }
 
     void MergeCell(RE::TESObjectCELL* cell)
@@ -342,7 +345,7 @@ namespace LightMerger {
 
         logger::debug("[LightMerge] cell {:08X} loaded, {} relight lights to place", cell->GetFormID(), lights.size());
 
-        MergeLights(std::move(lights), cell, true);
+        MergeLights(std::move(lights), cell);
     }
 
     void ProcessLate(float delta)
@@ -354,12 +357,7 @@ namespace LightMerger {
 
         const auto now = Clock::now();
 
-        struct Work {
-            RE::FormID cellID;
-            std::vector<DeferredLight> lights;
-            bool merge;
-        };
-        std::vector<Work> work;
+        std::vector<std::vector<DeferredLight>> work;
 
         {
             std::scoped_lock lock(g_mutex);
@@ -368,19 +366,11 @@ namespace LightMerger {
                 const auto cellID = it->first;
                 auto& bucket = it->second;
 
-                const bool fired = g_firedCells.contains(cellID);
-
-                if (fired && now - bucket.lastQueued >= kLateQuietPeriod) {
-                    work.push_back({ cellID, std::move(bucket.lights), true });
-                    it = g_deferred.erase(it);
-                    continue;
-                }
-
-                // safety net, event never came for this cell. dont leave lights dark forever
-                if (!fired && now - bucket.firstQueued >= kFallbackTimeout) {
+                // safety net, event never came for this cell. don't leave lights dark forever
+                if (!g_firedCells.contains(cellID) && now - bucket.firstQueued >= kFallbackTimeout) {
                     logger::warn("[LightMerge] cell {:08X} never reported loaded, attaching {} lights unmerged",
                         cellID, bucket.lights.size());
-                    work.push_back({ cellID, std::move(bucket.lights), false });
+                    work.push_back(std::move(bucket.lights));
                     it = g_deferred.erase(it);
                     continue;
                 }
@@ -389,16 +379,8 @@ namespace LightMerger {
             }
         }
 
-        for (auto& w : work) {
-            if (w.merge) {
-                auto* cell = RE::TESForm::LookupByID<RE::TESObjectCELL>(w.cellID);
-                // late lights only merge among themselves, foreign lights in this cell were
-                // already handled when the cell fired
-                MergeLights(std::move(w.lights), cell, false);
-            }
-            else {
-                for (auto& d : w.lights) AttachUnmerged(d.light, d.cfg);
-            }
+        for (auto& lights : work) {
+            for (auto& d : lights) AttachUnmerged(d.light, d.cfg);
         }
     }
 

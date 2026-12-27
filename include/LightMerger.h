@@ -11,7 +11,8 @@
 //           mod lights already in the scene for that cell, are clustered by diffuse color,
 //           distance, z difference and line of sight, then placed in one pass (MergeCell).
 // Late:     lights that Load3D after their cell already fired (dynamic candles, re-enabled refs)
-//           are merged from the update hook once that cell has been quiet briefly (ProcessLate).
+//           attach unmerged right away (Defer). Only cells that never fire their loaded event
+//           fall back to attaching unmerged after 10s (ProcessLate).
 namespace LightMerger {
 
     void Defer(RE::TESObjectREFR* ref, RE::NiPointLight* light, const LightConfig& cfg, RE::NiNode* root);
