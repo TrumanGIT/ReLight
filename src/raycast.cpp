@@ -34,7 +34,7 @@ namespace raycast {
 		if (!niObj || niObj->name.empty())
 			return false;
 		logger::debug("TES::Pick hit node: {}", niObj->name.c_str());
-		return (niObj->name.contains("wall") || niObj->name.contains("floor") || niObj->name.contains("intcor") || niObj->name.contains("farmintinnend")) &&
+		return (niObj->name.contains("wall") || niObj->name.contains("floor") || niObj->name.contains("intcor") || niObj->name.contains("farmintinnend") || niObj->name.contains("partition")) &&
 			!niObj->name.contains("shelf");
 	}
 
