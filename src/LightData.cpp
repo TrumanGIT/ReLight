@@ -139,8 +139,6 @@ void LightData::setOverlayData(RE::NiLight* niPointLight, const LightConfig& cfg
 		constexpr std::uint32_t kInverseSquare = 1u << 10;
 
 		constexpr std::uint32_t kLinear = 1u << 11;
-
-		constexpr std::uint32_t kBleedFix = 1u << 16;
 	
 		//plugin lights get ISL support through their refs base object TESobjectLIGH flags
 		if (!cfg.isPluginLight && (globals::allRelightsAsISL || LightData::HasRelightFlag(cfg.flags, RELIGHT_FLAGS::kInverseSquare))) {
@@ -151,11 +149,6 @@ void LightData::setOverlayData(RE::NiLight* niPointLight, const LightConfig& cfg
 		if (!cfg.isPluginLight && LightData::HasRelightFlag(cfg.flags, RELIGHT_FLAGS::kLinear)) {
 			overlay->flags |= kLinear;
 		}
-
-		//plugin lights get Linear lighting support through their refs base objects flags
-		if (!cfg.isPluginLight && LightData::HasRelightFlag(cfg.flags, RELIGHT_FLAGS::kBleedFix)) {
-			overlay->flags |= kBleedFix;
-		}
 			
 		overlay->size = cfg.size; // isl
 		overlay->cutoffOverride = cfg.cutoffOverride; // isl  
@@ -163,6 +156,18 @@ void LightData::setOverlayData(RE::NiLight* niPointLight, const LightConfig& cfg
 		logger::debug("cutoffOverride  set to {}", overlay->cutoffOverride);
 		logger::debug("Flags: 0x{:08X}",overlay->flags);
 	}
+}
+
+bool LightData::IsSpotOrHemiLight(const LightConfig& cfg)
+{
+	// plugin light configs store vanilla TES flags, relight configs store RELIGHT_FLAGS.
+	// the bit values overlap, so only check the set that matches
+	if (cfg.isPluginLight) {
+		return (cfg.flags & static_cast<std::uint32_t>(RE::TES_LIGHT_FLAGS::kSpotlight)) ||
+			(cfg.flags & static_cast<std::uint32_t>(RE::TES_LIGHT_FLAGS::kSpotShadow)) ||
+			(cfg.flags & static_cast<std::uint32_t>(RE::TES_LIGHT_FLAGS::kHemiShadow));
+	}
+	return HasRelightFlag(cfg.flags, RELIGHT_FLAGS::kSpotLight);
 }
 
 void LightData::setNiPointLightDataFromCfg(RE::NiLight* niPointLight, const LightConfig& cfg, float scale) {
