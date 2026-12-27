@@ -148,6 +148,20 @@ namespace {
         }
     }
 
+    // late lights attach before their ref has userdata set, so use the ref/root we already have
+    void AttachUnmergedWithRef(RE::TESObjectREFR* ref, RE::NiNode* root, RE::NiPointLight* light, const LightConfig& cfg)
+    {
+        if (!ref || !light) return;
+
+        LightManager::PendingMerge p;
+        p.refA = ref->GetHandle();
+        p.refARoot = root;
+        p.light = RE::NiPointer<RE::NiPointLight>(light);
+        p.winningConfig = cfg;
+        p.refALightName = cfg.menuName;
+        LightManager::finalizeMerge(p, {});
+    }
+
     void ResolveCluster(std::vector<Candidate>& cands, const std::vector<size_t>& cluster, RE::ShadowSceneNode* ssNode, bool& removedForeign)
     {
         // shadow always beats non shadow, then relight owned beats foreign, then the largest
@@ -189,7 +203,7 @@ namespace {
                 if (c.owned && c.cfg.radius > winningCfg.radius) winningCfg.radius = c.cfg.radius;
             }
 
-            // finalizeMerge moves the light to the geometric median of all members, scales fade
+            // finalizeMerge centers the light between the farthest-apart members, scales fade
             // and radius by member count and adds it to the ShadowSceneNode
             LightManager::PendingMerge p;
             if (FillPendingForSurvivor(p, s.light, winningCfg)) {
@@ -199,9 +213,8 @@ namespace {
         // a foreign survivor stays exactly where the engine put it, its fade gets reset by the
         // vanilla flicker update anyway so we dont scale it
 
-        logger::debug("[LightMerge] merged {} lights, survivor {} ({}, {} shadow)",
-            cluster.size(), s.light->name.c_str(), s.owned ? "relight" : "foreign",
-            s.shadow ? "shadow" : "non-shadow");
+        logger::debug("[LightMerge] merged {} lights, survivor {} ({})",
+            cluster.size(), s.light->name.c_str(), s.owned ? "relight" : "foreign");
     }
 
     void MergeLights(std::vector<DeferredLight>&& deferred, RE::TESObjectCELL* cell)
@@ -309,7 +322,7 @@ namespace LightMerger {
         // finds on a mesh, which would add parked lights early and survivors twice
 
         if (!cell) {
-            AttachUnmerged(RE::NiPointer<RE::NiPointLight>(light), cfg);
+            AttachUnmergedWithRef(ref, root, light, cfg);
             return;
         }
 
@@ -331,7 +344,7 @@ namespace LightMerger {
         }
 
         // cell already merged: lights that pop in afterwards just attach unmerged
-        AttachUnmerged(RE::NiPointer<RE::NiPointLight>(light), cfg);
+        AttachUnmergedWithRef(ref, root, light, cfg);
     }
 
     void MergeCell(RE::TESObjectCELL* cell)
