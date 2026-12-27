@@ -111,13 +111,9 @@ void LightData::setNiPointLightPos(RE::NiLight* niPointLight, const LightConfig&
 		niPointLight->local.translate.z = cfg.position[2];
 	}
 
-	bool isSpotlight = LightData::HasRelightFlag(cfg.flags, RELIGHT_FLAGS::kSpotLight) ||
-		(cfg.flags & static_cast<std::uint32_t>(RE::TES_LIGHT_FLAGS::kSpotlight)) ||
-		(cfg.flags & static_cast<std::uint32_t>(RE::TES_LIGHT_FLAGS::kSpotShadow));
+	bool isSpotOrHemi = LightData::IsSpotOrHemiLight(cfg);
 
-
-
-	if (isSpotlight) {
+	if (isSpotOrHemi) {
 		RE::NiPoint3 angles;
 		angles.x = RE::deg_to_rad(cfg.rotation[0]);
 		angles.y = RE::deg_to_rad(cfg.rotation[1]);
@@ -187,9 +183,6 @@ void LightData::setNiPointLightDataFromCfg(RE::NiLight* niPointLight, const Ligh
 	auto mult = cfg.isPluginLight ? globals::vanillaBrightnessModifier : globals::brightnessModifier; 
 
 	data.fade = cfg.brightness * scale * mult;
-	// merge boost lives on worldBound.radius (set in finalizeMerge); reset it so a
-	// later update never inherits a stale boost
-	niPointLight->worldBound.radius = 1.0f;
 
 	data.radius = getNiPointLightRadius(cfg, scale);
 
