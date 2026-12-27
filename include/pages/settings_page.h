@@ -17,7 +17,7 @@ inline void debugLogAllLights() {
 	auto& rt = ssNode->GetRuntimeData();
 
 	for (auto& light : rt.activeLights) {
-		if (!light) continue;
+		if (!light || !light->light) continue;
 
 		std::string lightName = light->light->name.c_str();
 
@@ -29,11 +29,12 @@ inline void debugLogAllLights() {
 		}
 
 		const auto& cfg = it->second;
+		const auto& rot = light->light->local.rotate;
 
 		logger::debug(
 			"[Light] '{}'\n"
 			"  brightness            {}\n"
-			"  startingBrightness   {}\n"
+			"  startingBrightness    {}\n"
 			"  radius                {}\n"
 			"  flickerIntensity      {}\n"
 			"  flickerRate           {}\n"
@@ -41,7 +42,10 @@ inline void debugLogAllLights() {
 			"  worldPos              {}\n"
 			"  unk060                {}\n"
 			"  configID              {}\n"
-			"  connectedBSPortals    {}",
+			"  connectedBSPortals    {}\n"
+			"  local.rotate row0     {:.3f} {:.3f} {:.3f}\n"
+			"  local.rotate row1     {:.3f} {:.3f} {:.3f}\n"
+			"  local.rotate row2     {:.3f} {:.3f} {:.3f}",
 			lightName,
 			lightRt.fade,
 			cfg.startingFade,
@@ -52,8 +56,12 @@ inline void debugLogAllLights() {
 			light->light->world.translate,
 			light->unk060,
 			cfg.configID,
-			light->portals.size()
+			light->portals.size(),
+			rot.entry[0][0], rot.entry[0][1], rot.entry[0][2],
+			rot.entry[1][0], rot.entry[1][1], rot.entry[1][2],
+			rot.entry[2][0], rot.entry[2][1], rot.entry[2][2]
 		);
+
 		float r = lightRt.diffuse.red;
 		float g = lightRt.diffuse.green;
 		float b = lightRt.diffuse.blue;
@@ -66,20 +74,19 @@ inline void debugLogAllLights() {
 			auto* islRt = Overlay::Get(light->light.get());
 
 			if (!islRt)
-				return;
+				continue;
 
 			logger::debug("Light size {} light cuttoff {}", islRt->size, islRt->cutoffOverride);
 			logger::debug("Flags: 0x{:08X}", islRt->flags);
-
 		}
 	}
 
 	for (auto& light : rt.activeShadowLights) {
-		if (!light) continue;
+		if (!light || !light->light) continue;
 
 		std::string lightName = light->light->name.c_str();
 
-		if (lightName[0] != 'R' || lightName[1] != 'L')
+		if (lightName.size() < 2 || lightName[0] != 'R' || lightName[1] != 'L')
 			continue;
 
 		const auto& lightRt = light->light->GetLightRuntimeData();
@@ -91,17 +98,21 @@ inline void debugLogAllLights() {
 		}
 
 		const auto& cfg = it->second;
+		const auto& rot = light->light->local.rotate;
 
 		logger::debug(
 			"[Shadow Light] '{}'\n"
-			"  brightness        {}\n"
-			"  startingBrightness{}\n"
-			"  radius            {}\n"
-			"  flickerIntensity  {}\n"
-			"  flickersPerSecond {}\n"
-			"  worldPos          {}\n"
-			"  unk060            {}\n"
-			"  configID          {}",
+			"  brightness            {}\n"
+			"  startingBrightness    {}\n"
+			"  radius                {}\n"
+			"  flickerIntensity      {}\n"
+			"  flickersPerSecond     {}\n"
+			"  worldPos              {}\n"
+			"  unk060                {}\n"
+			"  configID              {}\n"
+			"  local.rotate row0     {:.3f} {:.3f} {:.3f}\n"
+			"  local.rotate row1     {:.3f} {:.3f} {:.3f}\n"
+			"  local.rotate row2     {:.3f} {:.3f} {:.3f}",
 			lightName,
 			lightRt.fade,
 			cfg.startingFade,
@@ -110,20 +121,20 @@ inline void debugLogAllLights() {
 			cfg.flickersPerSecond,
 			light->light->world.translate,
 			light->unk060,
-			cfg.configID
+			cfg.configID,
+			rot.entry[0][0], rot.entry[0][1], rot.entry[0][2],
+			rot.entry[1][0], rot.entry[1][1], rot.entry[1][2],
+			rot.entry[2][0], rot.entry[2][1], rot.entry[2][2]
 		);
-
 
 		if (globals::islInstalled) {
 
 			auto* islRt = Overlay::Get(light->light.get());
 
 			if (!islRt)
-				return;
+				continue;
 
 			logger::debug("Shadow Light size {} light cuttoff {}", islRt->size, islRt->cutoffOverride);
-
 		}
 	}
 }
-

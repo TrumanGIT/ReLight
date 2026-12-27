@@ -1140,7 +1140,6 @@ static void updateLights(T& lights, float delta, bool shadowLights, RE::NiPoint3
 		if (!hasFlicker && !hasFadeController)
 			continue; // static light, no flicker/pulse/fade animation
 
-
 		const auto* ref = light->light->GetUserData();
 
 		//object reference scale 
